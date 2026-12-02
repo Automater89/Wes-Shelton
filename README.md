@@ -4,7 +4,7 @@ Source for my portfolio site, published with GitHub Pages.
 
 **Live site:** https://wesshelton.com/
 
-The site connects my experience to three kinds of roles: HR and benefits technology, AI enablement, and process improvement, with extra views for benefits operations and intake and process governance. Visitors pick a view, and the site reorders the same set of case studies for that audience. The facts don't change between views.
+The site leads with my benefits and HR systems work. Visitors can pick a view (HRIS and benefits systems, AI enablement, process and IT delivery, benefits operations, or intake and process governance), and the site shows the case studies that fit that audience. The facts don't change between views.
 
 ## How the content is labeled
 
