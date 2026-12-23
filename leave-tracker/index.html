@@ -88,13 +88,19 @@ input[type="text"] { font: inherit; color: var(--ink); background: var(--card); 
 .check { display: flex !important; grid-auto-flow: column; gap: 6px; align-items: center; font-size: 1rem !important; color: var(--ink) !important; }
 .money { font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
 .paper { max-width: 720px; }
+/* The statement and email open in a pop-up on top of the page. */
+#paper { width: min(760px, 94vw); max-height: 90vh; overflow: auto; padding: 20px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); color: var(--ink); }
+#paper::backdrop { background: rgba(20, 30, 40, .55); }
+.tabs button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--card); font-weight: 700; }
+.ready { border: 2px solid var(--accent); border-radius: 10px; padding: 12px; margin-top: 12px; }
 .paper pre { font: inherit; white-space: pre-wrap; margin: 0; }
 button:disabled { opacity: .5; cursor: not-allowed; }
 /* Printing: show only the statement, in black on white. */
 @media print {
   body { background: #fff; color: #000; }
   main > *:not(#paper) { display: none !important; }
-  #paper { border: 0; padding: 0; }
+  #paper { position: static; width: auto; max-height: none; overflow: visible; border: 0; padding: 0; }
+  #paper::backdrop { display: none; }
   #paper .no-print { display: none !important; }
 }
 .try { border-left: 5px solid var(--accent); }
@@ -129,7 +135,7 @@ a { color: var(--accent); }
   <ol>
     <li><b>A case nobody owns.</b> Press "Step done" on A. Rivera. The tracker stops you until the case has a Case Lead. Pick one from the list, and the case can move.</li>
     <li><b>A hand-off between teams.</b> Press "Step done" on M. Chen. The message says the next step now belongs to the HR Business Partners, and the Case Lead stays the same.</li>
-    <li><b>Coming back from leave.</b> Press R. Haddad's name, scroll to the premiums, tick both sign-offs and press "Show the statement". It never names the type of leave.</li>
+    <li><b>Coming back from leave.</b> Press R. Haddad's name and scroll down to "Benefit premiums missed during leave". Tick both sign-offs. Two buttons unlock: "Show the statement" and "Preview the return-to-work email". Each opens in a pop-up, and neither names the type of leave.</li>
   </ol>
 </section>
 
@@ -193,7 +199,7 @@ a { color: var(--accent); }
   </details>
 </section>
 
-<section class="card" id="paper" hidden></section>
+<dialog id="paper" aria-label="Statement or email preview"></dialog>
 
 <section class="card">
   <div class="row" style="justify-content: space-between">
@@ -521,10 +527,13 @@ function arrearsBlock(c, i) {
       <label class="check"><input type="checkbox" id="arr-okBenefits-${i}" data-arr="${i}-okBenefits" ${a.okBenefits ? "checked" : ""}> Benefits checked the amounts</label>
       <label class="check"><input type="checkbox" id="arr-okPayroll-${i}" data-arr="${i}-okPayroll" ${a.okPayroll ? "checked" : ""}> Payroll checked the schedule</label>
     </div>
-    <div class="row" style="margin-top:10px">
-      <button type="button" data-paper="statement-${i}" ${approved(a) ? "" : "disabled"}>Show the statement</button>
-      <button type="button" data-paper="email-${i}" ${approved(a) ? "" : "disabled"}>Preview the return-to-work email</button>
-      <span class="small muted">${approved(a) ? "Both teams signed off." : "Both sign-offs are needed first."}</span>
+    <div class="${approved(a) ? "ready" : ""}" style="${approved(a) ? "" : "margin-top:10px"}">
+      <p><b>${approved(a) ? "✓ Ready. Two documents are unlocked:" : "Tick both sign-offs above to unlock two documents."}</b></p>
+      <div class="row" style="margin-top:8px">
+        <button type="button" class="${approved(a) ? "done" : ""}" data-paper="statement-${i}" ${approved(a) ? "" : "disabled"}>Show the statement</button>
+        <button type="button" class="${approved(a) ? "done" : ""}" data-paper="email-${i}" ${approved(a) ? "" : "disabled"}>Preview the return-to-work email</button>
+      </div>
+      <p class="small muted" style="margin-top:6px">Each one opens in a pop-up on top of this page.</p>
     </div>
   </div>`;
 }
@@ -534,10 +543,14 @@ function paperHtml() {
   const c = cases.find(x => x.name === paper.name); if (!c || !c.arrears) return "";
   const a = c.arrears, s = schedule(a), day = today.toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" });
   const close = `<button type="button" id="paper-close" class="no-print">Close</button>`;
+  const i = cases.indexOf(c);
+  const tabs = `<div class="row tabs no-print" style="margin-bottom:12px">
+    <button type="button" data-paper="statement-${i}" aria-pressed="${paper.kind === "statement"}">1. Premium statement</button>
+    <button type="button" data-paper="email-${i}" aria-pressed="${paper.kind === "email"}">2. Return-to-work email</button></div>`;
   if (paper.kind === "statement") {
     const rows = a.plans.map(p => `<tr><td>${p.name}</td><td class="money">${usd(p.perCheck)}</td><td class="money">${a.missed}</td><td class="money">${usd(p.perCheck * a.missed)}</td></tr>`).join("");
     const framed = self !== top;   // inside another page, the browser may block printing
-    return `<div class="paper">
+    return `<div class="paper">${tabs}
       <div class="row no-print" style="justify-content: space-between"><span class="small muted">Statement preview. Sample data.</span><span class="row">${framed ? '<span class="small muted">To print or save as PDF, open the demo in its own browser tab.</span>' : '<button type="button" id="paper-print">Print or save as PDF</button>'}${close}</span></div>
       <h2 style="margin-top:10px">Benefit premium statement</h2>
       <p class="muted">Sample Employer, Benefits Department &nbsp;|&nbsp; ${day}</p>
@@ -571,10 +584,16 @@ A statement with the full breakdown is attached. Please review it, sign it and s
 
 Benefits Department
 Sample Employer`;
-  return `<div class="paper">
+  return `<div class="paper">${tabs}
     <div class="row" style="justify-content: space-between"><span class="small muted">Email preview. Nothing is sent from this demo.</span><span class="row"><button type="button" id="paper-copy">Copy the text</button>${close}</span></div>
     <pre id="paper-text" style="margin-top:10px">${text}</pre></div>`;
 }
+
+// Esc closes the pop-up; so does a press on the dark area around it.
+document.addEventListener("DOMContentLoaded", () => {
+  $("paper").addEventListener("close", () => { if (paper) { paper = null; draw(); } });
+  $("paper").addEventListener("click", (e) => { if (e.target === $("paper")) { paper = null; draw(); } });
+});
 
 // The panel that opens under a case: documents and notes on the left, rules on the right.
 function detail(c, i) {
@@ -645,8 +664,9 @@ function draw() {
 
   // The statement or email preview, when one is open.
   const sheet = paper ? paperHtml() : "";
-  $("paper").hidden = sheet === "";
   $("paper").innerHTML = sheet;
+  if (sheet && !$("paper").open) $("paper").showModal();
+  if (!sheet && $("paper").open) $("paper").close();
 
   // New mail: matched mail names its case; unmatched mail asks to be linked.
   $("mail-title").textContent = `New mail to review (${mail.length})`;
@@ -745,7 +765,7 @@ document.addEventListener("click", (e) => {
   }
   if (b.dataset.paper) {                                     // open the statement or the email preview
     const [kind, i] = b.dataset.paper.split("-");
-    paper = { kind, name: cases[+i].name }; message = kind === "statement" ? "Statement ready below the list." : "Email preview ready below the list. Nothing is sent.";
+    paper = { kind, name: cases[+i].name }; message = "";
   }
   if (b.id === "paper-close") paper = null;
   if (b.id === "paper-print") { try { window.print(); } catch (err) { message = "Printing is blocked here. Open the demo in its own browser tab."; } return; }
