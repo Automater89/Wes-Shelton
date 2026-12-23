@@ -9,24 +9,13 @@
 <style>
 /* Layout idea: one column. Counts on top, the to-do list in the middle, context below. */
 :root {
+  color-scheme: light;   /* always the bright theme, even when the device is set to dark */
   --page: #f4f6f8; --card: #ffffff; --ink: #18212b; --muted: #5a6673; --line: #dde3e9;
   --accent: #1b5fa8;                       /* links, buttons, focus */
   --benefits: #257de0; --hrbp: #f47230; --nobody: #8a949e;   /* owner colors */
   --good: #0aac23; --warn: #fbb315; --crit: #dc3c3d;         /* status colors, always with a word */
   --display: "Source Serif 4", Georgia, serif;
   --body: "Atkinson Hyperlegible", Verdana, Arial, sans-serif;
-}
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    color-scheme: dark;
-    --page: #12171c; --card: #1b2229; --ink: #eef1f4; --muted: #a3adb8; --line: #2e3842;
-    --accent: #7db4f0; --benefits: #338ced; --hrbp: #e76624; --nobody: #7c8691;
-  }
-}
-:root[data-theme="dark"] {
-  color-scheme: dark;
-  --page: #12171c; --card: #1b2229; --ink: #eef1f4; --muted: #a3adb8; --line: #2e3842;
-  --accent: #7db4f0; --benefits: #338ced; --hrbp: #e76624; --nobody: #7c8691;
 }
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--page); color: var(--ink); font: 16px/1.45 var(--body); }
