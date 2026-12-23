@@ -108,6 +108,7 @@ button:disabled { opacity: .5; cursor: not-allowed; }
   #paper { border: 0; padding: 0; }
   #paper .no-print { display: none !important; }
 }
+summary { cursor: pointer; }
 ol, ul { margin: 8px 0 0; padding-left: 22px; }
 li { margin: 4px 0; }
 a { color: var(--accent); }
@@ -121,7 +122,7 @@ a { color: var(--accent); }
 <header class="row" style="justify-content: space-between">
   <div>
     <h1>Shared leave tracker</h1>
-    <p class="muted">FMLA, workers' comp, disability and accommodation cases in one list. Every case has one named lead, one next step and one due date.</p>
+    <p class="muted">FMLA, workers' comp, disability and accommodation cases in one list. Every case has one named Case Lead, one next step and one due date.</p>
   </div>
   <p class="small muted" id="asof"></p>
 </header>
@@ -134,7 +135,7 @@ a { color: var(--accent); }
 <section class="card">
   <h2>How to use it</h2>
   <ol>
-    <li>Pick your team under "Show cases for". You see your team's cases, plus any case with no lead.</li>
+    <li>Pick your team under "Show cases for". You see your team's cases, plus any case with no Case Lead.</li>
     <li>Work the list from the top. The most urgent case is first.</li>
     <li>When you finish a step, press "Step done". A message confirms what changed, with an Undo button.</li>
     <li>Press an employee's name to open the case: documents, notes, linked email addresses and the rules that apply.</li>
@@ -161,11 +162,34 @@ a { color: var(--accent); }
   <p class="small muted" id="showing"></p>
   <div class="scroll">
     <table class="stack">
-      <thead><tr><th>Employee</th><th>Case type</th><th>Next step</th><th class="num">Due</th><th>Status</th><th>Documents</th><th>Lead</th><th></th></tr></thead>
+      <thead><tr><th>Employee</th><th>Case type</th><th>Next step</th><th class="num">Due</th><th>Status</th><th>Documents</th><th>Case Lead</th><th></th></tr></thead>
       <tbody id="rows"></tbody>
     </table>
   </div>
   <p class="small muted" id="empty" hidden>No cases match. Press "Show everything".</p>
+</section>
+
+<section class="card">
+  <details>
+    <summary><h2 style="display:inline">What each field means</h2> <span class="small muted">(press to open)</span></summary>
+    <div class="scroll" style="margin-top:10px"><table>
+      <thead><tr><th>Field</th><th>What it means</th><th>What you use it for</th></tr></thead>
+      <tbody>
+        <tr><td><b>Employee</b></td><td>The person on leave and their work site.</td><td>Press the name to open the case.</td></tr>
+        <tr><td><b>Case type</b></td><td>FMLA, workers' comp, disability or accommodation. A tag shows when a workers' comp case is also FMLA, when a return date may pass 12 weeks, or when premiums are owed.</td><td>Tells you which rules and documents apply.</td></tr>
+        <tr><td><b>Next step</b></td><td>The one thing that has to happen next on the case.</td><td>Do it, then press "Step done".</td></tr>
+        <tr><td><b>Done by</b></td><td>The team that does the current step. It changes as the case moves between Benefits and the HR Business Partners.</td><td>Tells each team when the work is theirs.</td></tr>
+        <tr><td><b>Case Lead</b></td><td>The one named person who answers for the case from start to finish. The Case Lead does not do every step.</td><td>Ask this person about the case. A case with no Case Lead cannot move forward.</td></tr>
+        <tr><td><b>Due</b></td><td>The date the next step is due.</td><td>The list is sorted by this date, soonest first.</td></tr>
+        <tr><td><b>Status</b></td><td>Overdue, due today, due this week or on track, worked out from the due date.</td><td>Start with the red ones.</td></tr>
+        <tr><td><b>Documents</b></td><td>How many of the needed documents have arrived, such as "2 of 3 in". The tracker holds the status and date only, never the document.</td><td>Open the case to see which ones are missing and mark one received.</td></tr>
+        <tr><td><b>FMLA clock</b></td><td>A second line on a workers' comp case that is also FMLA: the FMLA notice due date and the weeks used. For every FMLA case, the "FMLA time used" chart shows weeks used against the 12-week limit.</td><td>Keep both sets of deadlines in view, and spot a case close to the limit.</td></tr>
+        <tr><td><b>Note</b></td><td>The latest short note on the case, with the date and the writer's initials.</td><td>Tells the next person what was already done or promised.</td></tr>
+        <tr><td><b>Step done</b></td><td>Marks the current step finished and sets the next one.</td><td>It will not work until the case has a Case Lead and the step's document is in.</td></tr>
+        <tr><td><b>New mail (envelope)</b></td><td>Mail arrived from an email address linked to the case.</td><td>Read it in the mailbox, then press "Mark reviewed".</td></tr>
+        <tr><td><b>Premiums</b></td><td>The employee's share of benefit premiums missed while paychecks were paused.</td><td>Open the case to set the repayment plan and get both sign-offs.</td></tr>
+      </tbody></table></div>
+  </details>
 </section>
 
 <section class="card" id="paper" hidden></section>
@@ -449,7 +473,7 @@ const step = (c) => STEPS[c.type][c.step];
 const soonest = (c) => c.fmlaDue === undefined ? c.due : Math.min(c.due, c.fmlaDue);   // a case with two clocks uses the nearer one
 const missing = (c) => c.docs.filter(d => d.due !== undefined).length;
 const overLimit = (c) => c.weeks !== undefined && c.weeks + (c.back || 0) / 7 > 12;    // planned return would pass 12 weeks
-const leadName = (c) => c.lead === null ? "No lead" : PEOPLE[c.lead].name;
+const leadName = (c) => c.lead === null ? "No Case Lead" : PEOPLE[c.lead].name;
 const initials = (c) => c.lead === null ? "HR" : PEOPLE[c.lead].name.split(" ").map(w => w[0]).join("");
 const ruleList = (t) => "<ul>" + RULES[t].map(r => `<li>${r}</li>`).join("") + "</ul>";
 const save = () => { before = JSON.stringify({ cases, closed, mail }); };               // call before any change
@@ -576,7 +600,7 @@ function draw() {
   const late = cases.filter(c => soonest(c) < 0).length;
   const week = cases.filter(c => soonest(c) >= 0 && soonest(c) <= 7).length;
   const nobody = cases.filter(c => c.lead === null).length;
-  const tiles = [["", cases.length, "Open cases", ""], ["late", late, "Overdue", "crit"], ["week", week, "Due in the next 7 days", "warn"], ["nobody", nobody, "No lead yet", ""]];
+  const tiles = [["", cases.length, "Open cases", ""], ["late", late, "Overdue", "crit"], ["week", week, "Due in the next 7 days", "warn"], ["nobody", nobody, "No Case Lead yet", ""]];
   $("tiles").innerHTML = tiles.map(([key, n, label, tone]) =>
     `<button class="tile card" type="button" data-tile="${key}" data-tone="${tone}" aria-pressed="${tile === key}"><b>${n}</b>${label}<br><span class="small muted">all teams</span></button>`).join("");
 
@@ -596,13 +620,13 @@ function draw() {
     .filter(c => type === "All types" || c.type === type)
     .filter(c => tile === "" || (tile === "late" && soonest(c) < 0) || (tile === "week" && soonest(c) >= 0 && soonest(c) <= 7) || (tile === "nobody" && c.lead === null))
     .sort((a, b) => soonest(a) - soonest(b));
-  const tileWords = { late: "overdue", week: "due in the next 7 days", nobody: "no lead yet" };
-  const filters = [team !== "Everyone" ? team + " (plus cases with no lead)" : "", type !== "All types" ? type : "", tile ? tileWords[tile] : ""].filter(Boolean);
+  const tileWords = { late: "overdue", week: "due in the next 7 days", nobody: "no Case Lead yet" };
+  const filters = [team !== "Everyone" ? team + " (plus cases with no Case Lead)" : "", type !== "All types" ? type : "", tile ? tileWords[tile] : ""].filter(Boolean);
   $("showing").textContent = filters.length ? "Showing: " + filters.join(" + ") + "." : "Showing every open case.";
 
   $("rows").innerHTML = shown.map(c => {
     const i = cases.indexOf(c), [tone, word] = status(soonest(c));
-    const picker = `<select data-lead="${i}" id="lead-${i}" aria-label="Lead for ${c.name}"><option value="">No lead</option>` +
+    const picker = `<select data-lead="${i}" id="lead-${i}" aria-label="Case Lead for ${c.name}"><option value="">No Case Lead</option>` +
       TEAMS.map((t, k) => `<optgroup label="${t}">` + PEOPLE.map((p, n) => p.team === k ? `<option value="${n}" ${c.lead === n ? "selected" : ""}>${p.name}</option>` : "").join("") + `</optgroup>`).join("") + `</select>`;
     const clock = c.both ? `<span class="small note">FMLA clock: ${c.fmlaDue !== undefined ? "designation notice due " + dateText(c.fmlaDue) : "designated"}, ${c.weeks} wk used</span>` : "";
     const note = c.note ? `<span class="small muted note">Note ${dateText(-c.note.ago)}, ${c.note.by}: ${c.note.text}</span>` : "";
@@ -612,7 +636,7 @@ function draw() {
       <td class="num" data-l="Due">${dateText(soonest(c))}</td>
       <td><span class="pill ${tone}">${word}</span></td>
       <td class="num" data-l="Documents">${c.docs.length - missing(c)} of ${c.docs.length} in</td>
-      <td data-l="Lead">${picker}</td>
+      <td data-l="Case Lead">${picker}</td>
       <td><button class="done" type="button" data-done="${i}">Step done</button></td></tr>` + (open === c.name ? detail(c, i) : "");
   }).join("");
   $("empty").hidden = shown.length > 0;
@@ -680,7 +704,7 @@ function draw() {
 // "Step done": check the case is ready, then move it on and say what happened.
 function stepDone(i) {
   const c = cases[i], s = step(c);
-  if (c.lead === null) { message = `Pick a lead for ${c.name} first. Every case needs one named person.`; before = ""; return; }
+  if (c.lead === null) { message = `Pick a Case Lead for ${c.name} first. Every case needs one named person.`; before = ""; return; }
   if (s.doc !== undefined && c.docs[s.doc].due !== undefined) { message = `Not yet. Mark "${docNames(c)[s.doc]}" received for ${c.name} first.`; before = ""; return; }
   save();
   if (c.step + 1 === STEPS[c.type].length) {                 // last step: close the case
@@ -692,7 +716,7 @@ function stepDone(i) {
   c.step += 1; c.due = step(c).days;
   const moved = step(c).team !== s.team;
   message = `Done: "${s.do}" for ${c.name}. Next: "${step(c).do}", due ${dateText(c.due)}. ` +
-    (moved ? `This step belongs to ${TEAMS[step(c).team]}. ${leadName(c)} stays the lead.` : `Still with ${TEAMS[s.team]}.`);
+    (moved ? `This step belongs to ${TEAMS[step(c).team]}. ${leadName(c)} stays the Case Lead.` : `Still with ${TEAMS[s.team]}.`);
   if (moved) c.note = { text: `Handed to ${TEAMS[step(c).team]} for "${step(c).do}".`, by: initials(c), ago: 0 };
 }
 
@@ -739,7 +763,7 @@ document.addEventListener("change", (e) => {
   if (e.target.dataset.lead !== undefined) {                 // pick or change the named lead
     const c = cases[+e.target.dataset.lead];
     save(); c.lead = e.target.value === "" ? null : +e.target.value;
-    message = `${leadName(c)} is now the lead for ${c.name}.`;
+    message = c.lead === null ? `${c.name} has no Case Lead now.` : `${leadName(c)} is now the Case Lead for ${c.name}.`;
   }
   if (e.target.dataset.link !== undefined && e.target.value !== "") {   // link an unknown address to a case
     save(); const c = cases[+e.target.value];
