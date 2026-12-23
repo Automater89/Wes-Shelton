@@ -69,6 +69,15 @@ p{margin:0}
 
 /* sections */
 section{scroll-margin-top:16px}
+.demo{background:var(--teal-soft);border-top:1px solid var(--line);padding:56px 0}
+.demo .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:48px;align-items:center}
+.demo h2{font-size:clamp(26px,3vw,36px);margin:6px 0 12px}
+.demo p{margin:0 0 14px;max-width:52ch}
+.demo-kicker{font-size:13px;font-weight:700;letter-spacing:.08em;color:var(--teal-dark)}
+.demo-small{font-size:15px;color:var(--muted-2)}
+.demo-shot{display:block;min-height:0;border:1px solid var(--line-2);border-radius:12px;overflow:hidden;background:var(--surface)}
+.demo-shot img{display:block;width:100%;height:auto}
+@media (max-width:900px){.demo .wrap{grid-template-columns:1fr;gap:28px}.demo{padding:40px 0}}
 .band{background:var(--surface);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
 .section{padding:88px 0}
 .section h2{font-size:clamp(28px,3.2vw,40px)}
@@ -201,6 +210,7 @@ section{scroll-margin-top:16px}
     <a class="brand" href="#top">Wes Shelton</a>
     <nav class="nav" aria-label="Main">
       <a href="#work">Selected Work</a>
+      <a href="/leave-tracker/">Live Demo</a>
       <a href="#experience">Experience</a>
       <a href="#how">How I Work</a>
       <a href="#contact">Contact</a>
@@ -240,6 +250,18 @@ section{scroll-margin-top:16px}
   </div>
 </section>
 
+<section class="demo" aria-labelledby="demo-h">
+  <div class="wrap">
+    <div>
+      <p class="demo-kicker">LIVE DEMO &middot; PORTFOLIO EXAMPLE</p>
+      <h2 id="demo-h">Try the shared leave tracker</h2>
+      <p>One list for FMLA, workers' comp, disability and accommodation cases. Every case has a named lead, a next step and a due date, and it shows which documents are still missing.</p>
+      <p class="demo-small">Made-up data, so press anything. I designed it and directed the build with an AI coding assistant.</p>
+      <a class="btn btn-primary" href="/leave-tracker/">Open the demo</a>
+    </div>
+    <a class="demo-shot" href="/leave-tracker/"><img src="leave-tracker/preview.jpg" alt="The leave tracker demo: four count tiles above a to-do list of sample cases with due dates, status and a lead for each." width="1650" height="1050" loading="lazy"></a>
+  </div>
+</section>
 <section id="work" class="band section" aria-labelledby="work-h">
   <div class="wrap">
     <div class="work-head">
@@ -316,7 +338,6 @@ section{scroll-margin-top:16px}
         <p>After three months the data showed my fit score didn't predict interviews and the channel did. I rebuilt the scoring and retired the rules that added work without helping.</p>
         <p class="note">I designed the system and set every rule. An AI coding assistant wrote the scripts at my direction; I read and review them. Personal project, one user, described rather than published.</p>
         <a href="ai-workflow-case-study.html">Read the case study</a>
-        <p class="note">Try it: <a href="/leave-tracker/" style="display:inline;min-height:0">Shared leave tracker demo</a>, a working example of one list for FMLA, workers' comp, disability and accommodation cases, with a named lead, a next step and a due date on every case. Made-up data. I designed it and directed the build with an AI coding assistant. Portfolio example.</p>
         <p class="note">Also: <a href="https://offside-lab.pplx.app" style="display:inline;min-height:0">Offside Lab</a>, an interactive rule simulator I designed and directed with AI assistance. Personal project.</p>
       </li>
     </ul>
