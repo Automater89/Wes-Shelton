@@ -108,6 +108,8 @@ button:disabled { opacity: .5; cursor: not-allowed; }
   #paper { border: 0; padding: 0; }
   #paper .no-print { display: none !important; }
 }
+.try { border-left: 5px solid var(--accent); }
+.try li { margin-top: 6px; }
 summary { cursor: pointer; }
 ol, ul { margin: 8px 0 0; padding-left: 22px; }
 li { margin: 4px 0; }
@@ -130,6 +132,16 @@ a { color: var(--accent); }
 <section class="card banner">
   <p><b>Demo with made-up data.</b> No real employees, sites or cases. Press anything. Your changes stay in your own browser and reset when the page reloads.</p>
   <p style="margin-top: 6px"><b>Restricted view: leave team only.</b> A leave or accommodation request is confidential by itself, so a real version opens only for Benefits and the HR Business Partners. Managers get dates and work restrictions, never the case type.</p>
+</section>
+
+<section class="card try">
+  <h2>Try these three things</h2>
+  <p class="small muted">Each one takes under a minute. Reload the page to start over.</p>
+  <ol>
+    <li><b>A case nobody owns.</b> Press "Step done" on A. Rivera. The tracker stops you until the case has a Case Lead. Pick one from the list, and the case can move.</li>
+    <li><b>A hand-off between teams.</b> Press "Step done" on M. Chen. The message says the next step now belongs to the HR Business Partners, and the Case Lead stays the same.</li>
+    <li><b>Coming back from leave.</b> Press R. Haddad's name, scroll to the premiums, tick both sign-offs and press "Show the statement". It never names the type of leave.</li>
+  </ol>
 </section>
 
 <section class="card">
