@@ -132,7 +132,7 @@ a { color: var(--accent); }
 
 <section class="card banner">
   <p><b>Demo with made-up data.</b> No real employees, sites or cases. Press anything. Your changes stay in your own browser and reset when the page reloads.</p>
-  <p style="margin-top: 6px"><b>Restricted view: leave team only.</b> A leave or accommodation request is confidential by itself, so a real version opens only for Benefits and the HR Business Partners. Managers get dates and work restrictions, never the case type.</p>
+  <p style="margin-top: 6px"><b>Restricted view: leave team only.</b> A leave or accommodation request is confidential by itself, so a real version opens only for Benefits and the HR Business Partners. Managers get dates and work restrictions, never the diagnosis or medical details.</p>
 </section>
 
 <section class="card try">
@@ -154,7 +154,7 @@ a { color: var(--accent); }
     <li>When you finish a step, press "Step done". A message confirms what changed, with an Undo button.</li>
     <li>Press an employee's name to open the case: documents, notes, linked email addresses and the rules that apply.</li>
     <li>On a case marked "premiums", open it to work out the benefit premiums missed during leave, set a repayment plan and preview the statement and the return-to-work email.</li>
-    <li>Check "New mail to review". An envelope on a case means that employee, or their doctor, wrote in.</li>
+    <li>Check "New mail to review". An envelope on a case means that employee, their doctor's office or the carrier wrote in.</li>
   </ol>
 </details>
 </section>
@@ -298,8 +298,8 @@ a { color: var(--accent); }
     <li><b>Deadlines drive the order.</b> Leave software puts open cases, due dates, missing medical forms and return dates on the first screen. This list does the same.</li>
     <li><b>Mail is flagged, not copied.</b> The envelope is a prompt for a person to look. Nothing changes a case by itself. Mail from an address nobody has linked waits in the list until someone links it to a case.</li>
     <li><b>Documents are tracked, not stored.</b> FMLA rules require medical certifications to sit in confidential files apart from personnel files (29 CFR 825.500(g)).</li>
-    <li><b>Premium statements say nothing about why.</b> The statement and the return-to-work email call the absence an "unpaid leave of absence" and never name the case type, because Payroll and the employee's manager may see them.</li>
-    <li><b>What the demo leaves out:</b> sign-in, permissions and an audit trail; intermittent leave counted in hours; business-day math (it counts calendar days, with 7 calendar days standing in for 5 business days).</li>
+    <li><b>Premium statements say nothing about why.</b> The statement and the return-to-work email call the absence an "unpaid leave of absence" and never name the case type, because Payroll works from them and does not need to know why the employee was out. A manager does not get the statement.</li>
+    <li><b>What the demo leaves out:</b> a way to open a new case, which is where the notice clock really starts; alerts to the next team; what happens when an employee does not sign or does not return; sign-in, permissions by site and an audit trail; intermittent leave counted in hours; business-day math (it counts calendar days, with 7 calendar days standing in for 5 business days).</li>
   </ul>
   <p style="margin-top: 8px">Sources:
     <a href="https://www.ecfr.gov/current/title-29/subtitle-B/chapter-V/subchapter-C/part-825/subpart-C/section-825.300">29 CFR 825.300 (notices)</a>,
@@ -315,7 +315,7 @@ a { color: var(--accent); }
     <a href="https://www.hrdive.com/news/10-best-practices-for-managing-leave/399161/">HR Dive, 10 practices for managing leave</a>,
     <a href="https://absencesoft.com/resources/how-five-data-reports-can-transform-your-leave-and-accommodations-programs/">AbsenceSoft on leave reports</a>.
   </p>
-  <p style="margin-top: 8px" class="muted">About this demo: designed by Wes Shelton and built with an AI coding assistant. The FMLA and disability steps reflect case work he has done. The workers' comp steps come from Michigan agency guidance and would be confirmed with the carrier before real use.</p>
+  <p style="margin-top: 8px" class="muted">About this demo: designed by Wes Shelton and built with an AI coding assistant. The FMLA and disability steps reflect case work he has done. The premium steps reflect premium arrears work he has done. The workers' comp steps come from Michigan agency guidance and would be confirmed with the carrier before real use. The accommodation steps are a general outline.</p>
 </details>
 </section>
 
@@ -357,7 +357,7 @@ const STEPS = {
 
 // The documents each case type needs. A case that is also FMLA adds the FMLA certification.
 const DOCS = {
-  "FMLA": ["Leave request form", "Medical certification", "Fitness-for-duty note (own condition only)"],
+  "FMLA": ["Leave request form", "Medical certification", "Fitness-for-duty note (if policy requires)"],
   "Workers' comp": ["Employee injury report", "Form WC-100 (filed copy)", "Doctor's work status note"],
   "Disability": ["Employee claim form", "Doctor's statement", "Return-to-work note"],
   "Accommodation": ["Accommodation request", "Medical support letter"]
@@ -398,7 +398,9 @@ const RULES = {
     "During FMLA leave the employer keeps group health coverage on the same terms. The employee still owes their usual share.",
     "Coverage can be dropped for non-payment only after a payment is more than 30 days late, and only after written notice sent at least 15 days before coverage ends.",
     "Missed premiums can be caught up after the employee returns. The federal cafeteria plan rule allows catch-up before or after tax, if the plan document provides for it. Confirm with Payroll.",
-    "Michigan law requires the employee's written consent for most paycheck deductions (MCL 408.477). Get the signed repayment plan back before the first deduction.",
+    "Agree with the employee before the leave starts how their share will be paid: during leave, ahead of time, or caught up on return. Catch-up normally needs that agreement in advance (26 CFR 1.125-3).",
+    "Michigan law requires the employee's written consent for most paycheck deductions (MCL 408.477). Some deductions need consent for each paycheck, so confirm with counsel which rule applies. Get the signed repayment plan back before the first deduction.",
+    "If repayment runs into a new plan year, confirm the pre-tax treatment with plan counsel.",
     "Only the employee's share of premiums is in the balance. 401(k) and HSA contributions are not premiums.",
     "Health FSA: on return from FMLA leave the employee chooses to keep the original yearly amount and make up the missed payments, or take a reduced amount and resume the usual payments.",
     "Statements and emails about premiums never name the type of leave. Call it an unpaid leave of absence."
@@ -422,12 +424,12 @@ let cases = [
   { name: "A. Rivera",   site: "Center 1", type: "FMLA",          step: 0, due: -3, lead: null, weeks: 0, docs: [got(10), need(12), need(60)] },
   { name: "T. Okafor",   site: "Center 2", type: "Workers' comp", step: 1, due: -1, lead: null, both: true, weeks: 1, fmlaDue: 2, docs: [got(8), need(-1), need(3), need(9)] },
   { name: "M. Chen",     site: "Center 1", type: "FMLA",          step: 2, due: 0,  lead: 0, weeks: 3, docs: [got(20), got(2), need(40)], note: { text: "Certification came in complete.", by: "DL", ago: 2 } },
-  { name: "D. Kowalski", site: "Center 3", type: "Workers' comp", step: 2, due: 1,  lead: 1, back: 12, docs: [got(15), got(9), need(1)], note: { text: "Clinic says the note goes out after Thursday's visit.", by: "LO", ago: 1 } },
+  { name: "D. Kowalski", site: "Center 3", type: "Workers' comp", step: 2, due: 1,  lead: 1, back: 12, docs: [got(15), got(9), need(1)], note: { text: "Clinic says the note goes out this week.", by: "LO", ago: 1 } },
   { name: "S. Patel",    site: "Center 2", type: "FMLA",          step: 1, due: 2,  lead: 0, weeks: 1, docs: [got(13), need(2), need(45)], note: { text: "Employee asked for the form again. Sent today.", by: "DL", ago: 0 } },
   { name: "J. Brooks",   site: "Center 3", type: "Accommodation", step: 0, due: 3,  lead: null, docs: [got(1), need(10)] },
   { name: "L. Nguyen",   site: "Center 1", type: "Disability",    step: 1, due: 4,  lead: 1, back: 21, docs: [got(18), got(12), need(19)] },
   { name: "R. Haddad",   site: "Center 2", type: "FMLA",          step: 3, due: 5,  lead: 0, weeks: 11, back: 6, docs: [got(70), got(60), need(5)], note: { text: "Handed to HR Business Partner to set the return date.", by: "DL", ago: 3 } },
-  { name: "K. Washington", site: "Center 3", type: "Workers' comp", step: 3, due: 6, lead: 2, both: true, weeks: 4, back: 9, docs: [got(30), got(25), got(3), got(20)], note: { text: "Manager has a seated role open from January.", by: "PS", ago: 1 } },
+  { name: "K. Washington", site: "Center 3", type: "Workers' comp", step: 3, due: 6, lead: 2, both: true, weeks: 4, back: 9, docs: [got(30), got(25), got(3), got(20)], note: { text: "Manager confirmed a role is open from January.", by: "PS", ago: 1 } },
   { name: "E. Santos",   site: "Center 1", type: "FMLA",          step: 3, due: 9,  lead: 1, weeks: 8, back: 17, docs: [got(50), got(41), need(15)] },
   { name: "B. Lindqvist", site: "Center 2", type: "Disability",   step: 0, due: 3,  lead: 1, docs: [need(10), need(17), need(50)] },
   { name: "P. Adeyemi",  site: "Center 3", type: "FMLA",          step: 1, due: 12, lead: 0, weeks: 5, docs: [got(3), need(12), need(55)] },
@@ -448,7 +450,7 @@ const SINGLE = [{ name: "Medical (PPO, employee only)", perCheck: 62.00 }, { nam
 cases[7].arrears = arrears("r.haddad@example.org", 4, FAMILY);       // R. Haddad
 cases[8].arrears = arrears("k.washington@example.org", 2, SINGLE);   // K. Washington
 cases[9].arrears = arrears("e.santos@example.org", 3, FAMILY);       // E. Santos
-cases[6].arrears = arrears("l.nguyen@example.org", 5, SINGLE);       // L. Nguyen
+cases[13].arrears = arrears("g.yamada@example.org", 5, SINGLE);      // G. Yamada
 cases[8].arrears.paid = 50;                                          // one direct payment already received
 
 // Every case gets the employee's own address. Some also get a doctor's office or a carrier.
@@ -588,7 +590,7 @@ Subject: Welcome back: your benefit premiums
 
 Hi ${c.name},
 
-Welcome back. While you were on an unpaid leave of absence, your benefit coverage stayed active and your usual paycheck deductions were paused.
+Welcome back. While you were on an unpaid leave of absence, your benefit coverage stayed active and your usual paycheck deductions could not be taken.
 
 Your share of the premiums for that time comes to ${usd(owed(a))}. We plan to collect it over ${a.spread} paychecks: ${a.spread - 1} of ${usd(s.each)} and a final one of ${usd(s.last)}, ${taxWords(a)}, starting with ${a.start}.
 
@@ -662,7 +664,7 @@ function draw() {
     const i = cases.indexOf(c), [tone, word] = status(soonest(c));
     const picker = `<select data-lead="${i}" id="lead-${i}" aria-label="Case Lead for ${c.name}"><option value="">No Case Lead</option>` +
       TEAMS.map((t, k) => `<optgroup label="${t}">` + PEOPLE.map((p, n) => p.team === k ? `<option value="${n}" ${c.lead === n ? "selected" : ""}>${p.name}</option>` : "").join("") + `</optgroup>`).join("") + `</select>`;
-    const clock = c.both ? `<span class="small note">FMLA clock: ${c.fmlaDue !== undefined ? "designation notice due " + dateText(c.fmlaDue) : "designated"}, ${c.weeks} wk used</span>` : "";
+    const clock = c.both ? `<span class="small note">FMLA clock: ${c.fmlaDue !== undefined ? "notice due " + dateText(c.fmlaDue) : "designated"}, ${c.weeks} wk used</span>` : "";
     const note = c.note ? `<span class="small muted note">Note ${dateText(-c.note.ago)}, ${c.note.by}: ${c.note.text}</span>` : "";
     return `<tr><td><button class="name" type="button" data-open="${i}" aria-expanded="${open === c.name}">${c.name}</button><br><span class="small muted">${c.site}</span>${newMail(c) ? `<br><span class="tag" style="margin-left:0">✉ ${newMail(c)} new</span>` : ""}</td>
       <td data-l="Case">${c.type}${c.both ? '<span class="tag">also FMLA</span>' : ""}${overLimit(c) ? '<br><span class="tag" style="margin-left:0">▲ may pass 12 weeks</span>' : ""}${c.arrears ? `<br><span class="tag" style="margin-left:0">premiums: ${usd(owed(c.arrears))}${approved(c.arrears) ? " ✓" : ""}</span>` : ""}</td>
