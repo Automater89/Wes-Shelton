@@ -93,6 +93,21 @@ input[type="text"] { font: inherit; color: var(--ink); background: var(--card); 
   .stack td { display: block; border: 0; padding: 3px 8px; }
   .stack td[data-l]::before { content: attr(data-l) ": "; color: var(--muted); font-size: .85rem; }
 }
+.arr { margin-top: 16px; padding-top: 14px; border-top: 2px solid var(--line); }
+.arr label { display: grid; gap: 2px; font-size: .85rem; color: var(--muted); }
+.arr input[type="number"], .arr select { width: 130px; font: inherit; color: var(--ink); background: var(--card); border: 1px solid var(--muted); border-radius: 8px; padding: 6px 8px; }
+.check { display: flex !important; grid-auto-flow: column; gap: 6px; align-items: center; font-size: 1rem !important; color: var(--ink) !important; }
+.money { font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+.paper { max-width: 720px; }
+.paper pre { font: inherit; white-space: pre-wrap; margin: 0; }
+button:disabled { opacity: .5; cursor: not-allowed; }
+/* Printing: show only the statement, in black on white. */
+@media print {
+  body { background: #fff; color: #000; }
+  main > *:not(#paper) { display: none !important; }
+  #paper { border: 0; padding: 0; }
+  #paper .no-print { display: none !important; }
+}
 ol, ul { margin: 8px 0 0; padding-left: 22px; }
 li { margin: 4px 0; }
 a { color: var(--accent); }
@@ -123,6 +138,7 @@ a { color: var(--accent); }
     <li>Work the list from the top. The most urgent case is first.</li>
     <li>When you finish a step, press "Step done". A message confirms what changed, with an Undo button.</li>
     <li>Press an employee's name to open the case: documents, notes, linked email addresses and the rules that apply.</li>
+    <li>On a case marked "premiums", open it to work out the benefit premiums missed during leave, set a repayment plan and preview the statement and the return-to-work email.</li>
     <li>Check "New mail to review". An envelope on a case means that employee, or their doctor, wrote in.</li>
   </ol>
 </section>
@@ -151,6 +167,8 @@ a { color: var(--accent); }
   </div>
   <p class="small muted" id="empty" hidden>No cases match. Press "Show everything".</p>
 </section>
+
+<section class="card" id="paper" hidden></section>
 
 <section class="card">
   <div class="row" style="justify-content: space-between">
@@ -236,12 +254,14 @@ a { color: var(--accent); }
     <li><b>Deadlines drive the order.</b> Leave software puts open cases, due dates, missing medical forms and return dates on the first screen. This list does the same.</li>
     <li><b>Mail is flagged, not copied.</b> The envelope is a prompt for a person to look. Nothing changes a case by itself. Mail from an address nobody has linked waits in the list until someone links it to a case.</li>
     <li><b>Documents are tracked, not stored.</b> FMLA rules require medical certifications to sit in confidential files apart from personnel files (29 CFR 825.500(g)).</li>
+    <li><b>Premium statements say nothing about why.</b> The statement and the return-to-work email call the absence an "unpaid leave of absence" and never name the case type, because Payroll and the employee's manager may see them.</li>
     <li><b>What the demo leaves out:</b> sign-in, permissions and an audit trail; intermittent leave counted in hours; business-day math (it counts calendar days, with 7 calendar days standing in for 5 business days).</li>
   </ul>
   <p style="margin-top: 8px">Sources:
     <a href="https://www.ecfr.gov/current/title-29/subtitle-B/chapter-V/subchapter-C/part-825/subpart-C/section-825.300">29 CFR 825.300 (notices)</a>,
     <a href="https://www.ecfr.gov/current/title-29/subtitle-B/chapter-V/subchapter-C/part-825/subpart-C/section-825.305">29 CFR 825.305 (certification)</a>,
     <a href="https://www.ecfr.gov/current/title-29/subtitle-B/chapter-V/subchapter-C/part-825/subpart-E/section-825.500">29 CFR 825.500 (records)</a>,
+    <a href="https://www.ecfr.gov/current/title-29/subtitle-B/chapter-V/subchapter-C/part-825/subpart-B/section-825.212">29 CFR 825.212 (premium payments)</a>,
     <a href="https://www.eeoc.gov/fact-sheet/facts-about-americans-disabilities-act">EEOC, facts about the ADA</a>,
     <a href="https://www.michigan.gov/leo/bureaus-agencies/wdca/frequently-asked-questions/employees/filing-a-claim">Michigan agency, filing a claim</a>,
     <a href="https://www.michigan.gov/leo/bureaus-agencies/wdca/frequently-asked-questions/employees/wage-benefits">Michigan agency, wage benefits</a>,
@@ -327,6 +347,13 @@ const RULES = {
     "Keep a record of what was asked, what was offered and what was decided.",
     "Leave beyond FMLA can itself be a reasonable accommodation. Review before closing a case."
   ],
+  "Premiums on leave": [
+    "During FMLA leave the employer keeps group health coverage on the same terms. The employee still owes their usual share.",
+    "Coverage can be dropped for non-payment only after a payment is more than 30 days late, and only after written notice sent at least 15 days before coverage ends.",
+    "Missed premiums can be caught up after the employee returns. Pre-tax catch-up depends on the cafeteria plan document, so confirm with Payroll.",
+    "Get the employee's written agreement to the repayment schedule before the first deduction.",
+    "Statements and emails about premiums never name the type of leave. Call it an unpaid leave of absence."
+  ],
   "Medical records": [
     "A leave or accommodation request is confidential medical information by itself, even with no document attached.",
     "Keep medical certifications and doctors' notes in confidential files apart from personnel files.",
@@ -360,6 +387,21 @@ let cases = [
 ];
 let closed = [];   // names of cases closed in this visit
 
+// Benefit premiums missed while regular paychecks were paused. Only some cases have this.
+// missed = pay periods with no deduction. paid = money the employee already sent in.
+// spread = how many paychecks the repayment is split over. okBenefits / okPayroll = sign-off.
+function arrears(email, missed, plans) {
+  return { workEmail: email, payFrequency: "Biweekly", missed, paid: 0, spread: 4, tax: "Pre-tax (Section 125)",
+    start: "the first paycheck after return", okBenefits: false, okPayroll: false, plans };
+}
+const FAMILY = [{ name: "Medical (PPO, family)", perCheck: 185.00 }, { name: "Dental (family)", perCheck: 24.50 }, { name: "Vision (family)", perCheck: 8.25 }];
+const SINGLE = [{ name: "Medical (PPO, employee only)", perCheck: 62.00 }, { name: "Dental (employee only)", perCheck: 9.75 }];
+cases[7].arrears = arrears("r.haddad@example.org", 4, FAMILY);       // R. Haddad
+cases[8].arrears = arrears("k.washington@example.org", 2, SINGLE);   // K. Washington
+cases[9].arrears = arrears("e.santos@example.org", 3, FAMILY);       // E. Santos
+cases[6].arrears = arrears("l.nguyen@example.org", 5, SINGLE);       // L. Nguyen
+cases[8].arrears.paid = 50;                                          // one direct payment already received
+
 // Every case gets the employee's own address. Some also get a doctor's office or a carrier.
 cases.forEach(c => { c.emails = [c.name.replace(". ", ".").toLowerCase() + "@example.com"]; });
 cases[3].emails.push("records@lakeside-clinic.example");   // D. Kowalski's doctor
@@ -384,6 +426,7 @@ let open = "";           // name of the case whose details are showing
 let topic = "FMLA";      // the rules topic showing
 let message = "";        // the confirmation shown after an action
 let before = "";         // a saved copy of the data, for Undo
+let paper = null;        // what the paper section shows: { kind: "statement" or "email", name }
 
 // ---------- 2. Small helpers ----------
 const $ = (id) => document.getElementById(id);
@@ -407,6 +450,95 @@ const initials = (c) => c.lead === null ? "HR" : PEOPLE[c.lead].name.split(" ").
 const ruleList = (t) => "<ul>" + RULES[t].map(r => `<li>${r}</li>`).join("") + "</ul>";
 const save = () => { before = JSON.stringify({ cases, closed, mail }); };               // call before any change
 
+// ----- Premium arrears math -----
+const usd = (n) => "$" + n.toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+const perCheck = (a) => a.plans.reduce((sum, p) => sum + p.perCheck, 0);                 // one paycheck's deductions
+const owed = (a) => Math.max(0, Math.round((perCheck(a) * a.missed - a.paid) * 100) / 100);
+// Split the balance into equal payments. The last one absorbs any leftover cent.
+function schedule(a) {
+  const each = Math.floor(owed(a) / a.spread * 100) / 100;
+  const last = Math.round((owed(a) - each * (a.spread - 1)) * 100) / 100;
+  return { each, last };
+}
+const approved = (a) => a.okBenefits && a.okPayroll;
+const taxWords = (a) => a.tax.startsWith("Pre") ? "pre-tax (Section 125)" : "post-tax";
+
+// The premium block inside an open case.
+function arrearsBlock(c, i) {
+  const a = c.arrears, s = schedule(a);
+  const rows = a.plans.map(p => `<tr><td>${p.name}</td><td class="money">${usd(p.perCheck)}</td><td class="money">${usd(p.perCheck * a.missed)}</td></tr>`).join("");
+  const pick = (field, options) => `<select id="arr-${field}-${i}" data-arr="${i}-${field}">` + options.map(o => `<option ${String(a[field]) === String(o) ? "selected" : ""}>${o}</option>`).join("") + `</select>`;
+  return `<div class="arr">
+    <h3>Benefit premiums missed during leave</h3>
+    <p class="small muted">Deductions stop when regular paychecks stop. Work out what is owed, agree a repayment plan, then get both sign-offs before anything is sent.</p>
+    <div class="row" style="margin:10px 0; align-items:end">
+      <label>Pay periods missed<input type="number" min="0" max="26" id="arr-missed-${i}" data-arr="${i}-missed" value="${a.missed}"></label>
+      <label>Already paid by employee ($)<input type="number" min="0" step="0.01" id="arr-paid-${i}" data-arr="${i}-paid" value="${a.paid}"></label>
+      <label>Repay over (paychecks)${pick("spread", [2, 4, 6])}</label>
+      <label>Tax treatment${pick("tax", ["Pre-tax (Section 125)", "Post-tax"])}</label>
+    </div>
+    <div class="scroll"><table>
+      <thead><tr><th>Plan</th><th class="money">Per paycheck</th><th class="money">Missed (${a.missed})</th></tr></thead>
+      <tbody>${rows}
+        <tr><td>Already paid by employee</td><td></td><td class="money">-${usd(a.paid)}</td></tr>
+        <tr><td><b>Balance owed</b></td><td></td><td class="money"><b>${usd(owed(a))}</b></td></tr>
+      </tbody></table></div>
+    <p style="margin-top:8px"><b>Repayment:</b> ${a.spread - 1} paychecks of ${usd(s.each)} and a last one of ${usd(s.last)}, ${taxWords(a)}, starting ${a.start}. ${a.payFrequency} pay.</p>
+    <div class="row" style="margin-top:10px">
+      <label class="check"><input type="checkbox" id="arr-okBenefits-${i}" data-arr="${i}-okBenefits" ${a.okBenefits ? "checked" : ""}> Benefits checked the amounts</label>
+      <label class="check"><input type="checkbox" id="arr-okPayroll-${i}" data-arr="${i}-okPayroll" ${a.okPayroll ? "checked" : ""}> Payroll checked the schedule</label>
+    </div>
+    <div class="row" style="margin-top:10px">
+      <button type="button" data-paper="statement-${i}" ${approved(a) ? "" : "disabled"}>Show the statement</button>
+      <button type="button" data-paper="email-${i}" ${approved(a) ? "" : "disabled"}>Preview the return-to-work email</button>
+      <span class="small muted">${approved(a) ? "Both teams signed off." : "Both sign-offs are needed first."}</span>
+    </div>
+  </div>`;
+}
+
+// The statement and the email. Neither one names the type of leave or anything medical.
+function paperHtml() {
+  const c = cases.find(x => x.name === paper.name); if (!c || !c.arrears) return "";
+  const a = c.arrears, s = schedule(a), day = today.toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" });
+  const close = `<button type="button" id="paper-close" class="no-print">Close</button>`;
+  if (paper.kind === "statement") {
+    const rows = a.plans.map(p => `<tr><td>${p.name}</td><td class="money">${usd(p.perCheck)}</td><td class="money">${a.missed}</td><td class="money">${usd(p.perCheck * a.missed)}</td></tr>`).join("");
+    const framed = self !== top;   // inside another page, the browser may block printing
+    return `<div class="paper">
+      <div class="row no-print" style="justify-content: space-between"><span class="small muted">Statement preview. Sample data.</span><span class="row">${framed ? '<span class="small muted">To print or save as PDF, open the demo in its own browser tab.</span>' : '<button type="button" id="paper-print">Print or save as PDF</button>'}${close}</span></div>
+      <h2 style="margin-top:10px">Benefit premium statement</h2>
+      <p class="muted">Sample Employer, Benefits Department &nbsp;|&nbsp; ${day}</p>
+      <p style="margin-top:10px"><b>Employee:</b> ${c.name}<br><b>Reason:</b> Unpaid Leave of Absence<br><b>Pay frequency:</b> ${a.payFrequency}</p>
+      <p style="margin-top:10px">While you were on an unpaid leave of absence, your benefit coverage stayed active and your usual paycheck deductions did not happen. This statement shows your share of the premiums for that time.</p>
+      <table style="margin-top:10px">
+        <thead><tr><th>Plan</th><th class="money">Per paycheck</th><th class="money">Pay periods</th><th class="money">Amount</th></tr></thead>
+        <tbody>${rows}
+          <tr><td>Payments already received</td><td></td><td></td><td class="money">-${usd(a.paid)}</td></tr>
+          <tr><td><b>Balance owed</b></td><td></td><td></td><td class="money"><b>${usd(owed(a))}</b></td></tr>
+        </tbody></table>
+      <p style="margin-top:10px"><b>Repayment plan:</b> ${a.spread - 1} paychecks of ${usd(s.each)} and a final paycheck of ${usd(s.last)}, taken ${taxWords(a)}, starting ${a.start}. These are on top of your regular deductions.</p>
+      <p style="margin-top:10px">Questions, or need a different schedule? Contact the Benefits Department before your first paycheck.</p>
+      <p style="margin-top:28px">Employee signature: ______________________________ &nbsp; Date: ______________</p>
+    </div>`;
+  }
+  const text = `To: ${a.workEmail}
+Subject: Welcome back: your benefit premiums
+
+Hi ${c.name},
+
+Welcome back. While you were on an unpaid leave of absence, your benefit coverage stayed active and your usual paycheck deductions were paused.
+
+Your share of the premiums for that time comes to ${usd(owed(a))}. We plan to collect it over ${a.spread} paychecks: ${a.spread - 1} of ${usd(s.each)} and a final one of ${usd(s.last)}, ${taxWords(a)}, starting with ${a.start}. This is on top of your regular deductions.
+
+A statement with the full breakdown is attached. Please review it, sign it and send it back before your first paycheck. If this schedule is hard for you, reply to this email and we will work out another one.
+
+Benefits Department
+Sample Employer`;
+  return `<div class="paper">
+    <div class="row" style="justify-content: space-between"><span class="small muted">Email preview. Nothing is sent from this demo.</span><span class="row"><button type="button" id="paper-copy">Copy the text</button>${close}</span></div>
+    <pre id="paper-text" style="margin-top:10px">${text}</pre></div>`;
+}
+
 // The panel that opens under a case: documents and notes on the left, rules on the right.
 function detail(c, i) {
   const names = docNames(c);
@@ -423,7 +555,7 @@ function detail(c, i) {
       <h3 style="margin-top:12px">Add a note for the next person</h3>
       <div class="row"><input type="text" id="note-${i}" maxlength="120" aria-label="Note for ${c.name}" placeholder="What happened, what is promised. No medical details."><button type="button" data-note="${i}">Save note</button></div>
       <h3 style="margin-top:12px">Linked email addresses</h3><p class="small">${c.emails.join("<br>")}</p></div>
-    <div><h3>Rules for ${c.type}</h3>${ruleList(c.type)}${extra}</div></div></td></tr>`;
+    <div><h3>Rules for ${c.type}</h3>${ruleList(c.type)}${extra}</div></div>${c.arrears ? arrearsBlock(c, i) : ""}</td></tr>`;
 }
 
 // ---------- 3. Draw the page ----------
@@ -463,7 +595,7 @@ function draw() {
     const clock = c.both ? `<span class="small note">FMLA clock: ${c.fmlaDue !== undefined ? "designation notice due " + dateText(c.fmlaDue) : "designated"}, ${c.weeks} wk used</span>` : "";
     const note = c.note ? `<span class="small muted note">Note ${dateText(-c.note.ago)}, ${c.note.by}: ${c.note.text}</span>` : "";
     return `<tr><td><button class="name" type="button" data-open="${i}" aria-expanded="${open === c.name}">${c.name}</button><br><span class="small muted">${c.site}</span>${newMail(c) ? `<br><span class="tag" style="margin-left:0">✉ ${newMail(c)} new</span>` : ""}</td>
-      <td data-l="Case">${c.type}${c.both ? '<span class="tag">also FMLA</span>' : ""}${overLimit(c) ? '<br><span class="tag" style="margin-left:0">▲ may pass 12 weeks</span>' : ""}</td>
+      <td data-l="Case">${c.type}${c.both ? '<span class="tag">also FMLA</span>' : ""}${overLimit(c) ? '<br><span class="tag" style="margin-left:0">▲ may pass 12 weeks</span>' : ""}${c.arrears ? `<br><span class="tag" style="margin-left:0">premiums: ${usd(owed(c.arrears))}${approved(c.arrears) ? " ✓" : ""}</span>` : ""}</td>
       <td data-l="Next step" style="min-width: 170px">${step(c).do}<span class="small muted note">Done by: ${TEAMS[step(c).team]}</span>${clock}${note}</td>
       <td class="num" data-l="Due">${dateText(soonest(c))}</td>
       <td><span class="pill ${tone}">${word}</span></td>
@@ -473,6 +605,11 @@ function draw() {
   }).join("");
   $("empty").hidden = shown.length > 0;
   $("list-title").textContent = `To-do list (${shown.length} of ${cases.length})`;
+
+  // The statement or email preview, when one is open.
+  const sheet = paper ? paperHtml() : "";
+  $("paper").hidden = sheet === "";
+  $("paper").innerHTML = sheet;
 
   // New mail: matched mail names its case; unmatched mail asks to be linked.
   $("mail-title").textContent = `New mail to review (${mail.length})`;
@@ -550,7 +687,7 @@ function stepDone(i) {
 document.addEventListener("click", (e) => {
   const b = e.target.closest("button"); if (!b) return;
   if (b.id === "undo" && before) {                           // put the saved copy back
-    ({ cases, closed, mail } = JSON.parse(before)); before = ""; message = "Undone.";
+    ({ cases, closed, mail } = JSON.parse(before)); before = ""; message = "Undone."; paper = null;
   }
   if (b.dataset.tile !== undefined) tile = b.dataset.tile;
   if (b.dataset.team) team = b.dataset.team;
@@ -569,6 +706,16 @@ document.addEventListener("click", (e) => {
     if (cases[i].both && n === 3) delete cases[i].fmlaDue;   // the FMLA certification settles that clock in this demo
     message = `Marked "${docNames(cases[i])[n]}" received for ${cases[i].name}.`;
   }
+  if (b.dataset.paper) {                                     // open the statement or the email preview
+    const [kind, i] = b.dataset.paper.split("-");
+    paper = { kind, name: cases[+i].name }; message = kind === "statement" ? "Statement ready below the list." : "Email preview ready below the list. Nothing is sent.";
+  }
+  if (b.id === "paper-close") paper = null;
+  if (b.id === "paper-print") { try { window.print(); } catch (err) { message = "Printing is blocked here. Open the demo in its own browser tab."; } return; }
+  if (b.id === "paper-copy") {
+    navigator.clipboard.writeText($("paper-text").textContent).then(() => { message = "Email text copied."; draw(); }, () => { message = "Copy is blocked here. Select the text and copy it."; draw(); });
+    return;
+  }
   if (b.dataset.note !== undefined) {                        // save a short hand-off note
     const i = +b.dataset.note, text = $("note-" + i).value.trim();
     if (text) { save(); cases[i].note = { text: text.replace(/[<>&]/g, ""), by: initials(cases[i]), ago: 0 }; message = `Saved the note on ${cases[i].name}.`; }
@@ -585,6 +732,17 @@ document.addEventListener("change", (e) => {
   if (e.target.dataset.link !== undefined && e.target.value !== "") {   // link an unknown address to a case
     save(); const c = cases[+e.target.value];
     c.emails.push(mail[+e.target.dataset.link].from); message = `Linked that address to ${c.name}.`;
+  }
+  if (e.target.dataset.arr) {                                // a premium field changed
+    const [i, field] = e.target.dataset.arr.split("-"), a = cases[+i].arrears;
+    save();
+    if (field === "okBenefits" || field === "okPayroll") a[field] = e.target.checked;
+    else if (field === "tax") a.tax = e.target.value;
+    else a[field] = Math.max(0, Number(e.target.value) || 0);
+    if (field !== "okBenefits" && field !== "okPayroll") { a.okBenefits = false; a.okPayroll = false; }   // a changed amount needs a fresh sign-off
+    if (!approved(a) && paper && paper.name === cases[+i].name) paper = null;
+    message = approved(a) ? `Both teams signed off on premiums for ${cases[+i].name}.` : `Updated premiums for ${cases[+i].name}. Balance owed: ${usd(owed(a))}.`;
+    draw(); return;
   }
   if (e.target.matches("select")) draw();                    // typing a note must not redraw the page
 });

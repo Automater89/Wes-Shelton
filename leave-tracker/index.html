@@ -262,6 +262,8 @@ a { color: var(--accent); }
     <a href="https://www.ecfr.gov/current/title-29/subtitle-B/chapter-V/subchapter-C/part-825/subpart-C/section-825.305">29 CFR 825.305 (certification)</a>,
     <a href="https://www.ecfr.gov/current/title-29/subtitle-B/chapter-V/subchapter-C/part-825/subpart-E/section-825.500">29 CFR 825.500 (records)</a>,
     <a href="https://www.ecfr.gov/current/title-29/subtitle-B/chapter-V/subchapter-C/part-825/subpart-B/section-825.212">29 CFR 825.212 (premium payments)</a>,
+    <a href="https://www.law.cornell.edu/cfr/text/26/1.125-3">26 CFR 1.125-3 (cafeteria plans and FMLA)</a>,
+    <a href="https://www.legislature.mi.gov/Laws/MCL?objectName=mcl-408-477">MCL 408.477 (paycheck deductions)</a>,
     <a href="https://www.eeoc.gov/fact-sheet/facts-about-americans-disabilities-act">EEOC, facts about the ADA</a>,
     <a href="https://www.michigan.gov/leo/bureaus-agencies/wdca/frequently-asked-questions/employees/filing-a-claim">Michigan agency, filing a claim</a>,
     <a href="https://www.michigan.gov/leo/bureaus-agencies/wdca/frequently-asked-questions/employees/wage-benefits">Michigan agency, wage benefits</a>,
@@ -350,8 +352,10 @@ const RULES = {
   "Premiums on leave": [
     "During FMLA leave the employer keeps group health coverage on the same terms. The employee still owes their usual share.",
     "Coverage can be dropped for non-payment only after a payment is more than 30 days late, and only after written notice sent at least 15 days before coverage ends.",
-    "Missed premiums can be caught up after the employee returns. Pre-tax catch-up depends on the cafeteria plan document, so confirm with Payroll.",
-    "Get the employee's written agreement to the repayment schedule before the first deduction.",
+    "Missed premiums can be caught up after the employee returns. The federal cafeteria plan rule allows catch-up before or after tax, if the plan document provides for it. Confirm with Payroll.",
+    "Michigan law requires the employee's written consent for most paycheck deductions (MCL 408.477). Get the signed repayment plan back before the first deduction.",
+    "Only the employee's share of premiums is in the balance. 401(k) and HSA contributions are not premiums.",
+    "Health FSA: on return from FMLA leave the employee chooses to keep the original yearly amount and make up the missed payments, or take a reduced amount and resume the usual payments.",
     "Statements and emails about premiums never name the type of leave. Call it an unpaid leave of absence."
   ],
   "Medical records": [
@@ -461,6 +465,8 @@ function schedule(a) {
   return { each, last };
 }
 const approved = (a) => a.okBenefits && a.okPayroll;
+// What one paycheck looks like during repayment: the usual deduction plus the catch-up.
+const impact = (a) => `${usd(perCheck(a))} usual deduction + ${usd(schedule(a).each)} catch-up = ${usd(perCheck(a) + schedule(a).each)} for ${a.spread} paychecks`;
 const taxWords = (a) => a.tax.startsWith("Pre") ? "pre-tax (Section 125)" : "post-tax";
 
 // The premium block inside an open case.
@@ -484,6 +490,8 @@ function arrearsBlock(c, i) {
         <tr><td><b>Balance owed</b></td><td></td><td class="money"><b>${usd(owed(a))}</b></td></tr>
       </tbody></table></div>
     <p style="margin-top:8px"><b>Repayment:</b> ${a.spread - 1} paychecks of ${usd(s.each)} and a last one of ${usd(s.last)}, ${taxWords(a)}, starting ${a.start}. ${a.payFrequency} pay.</p>
+    <p style="margin-top:6px"><b>Each paycheck during repayment:</b> ${impact(a)}.</p>
+    <p class="small muted" style="margin-top:6px">Employee share of premiums only. 401(k) and HSA contributions are not premiums and are not in this balance. A health FSA follows its own rule on return (see Rules, Premiums on leave). Michigan law requires the employee's written consent for most paycheck deductions (MCL 408.477), so get the signed statement back before the first deduction.</p>
     <div class="row" style="margin-top:10px">
       <label class="check"><input type="checkbox" id="arr-okBenefits-${i}" data-arr="${i}-okBenefits" ${a.okBenefits ? "checked" : ""}> Benefits checked the amounts</label>
       <label class="check"><input type="checkbox" id="arr-okPayroll-${i}" data-arr="${i}-okPayroll" ${a.okPayroll ? "checked" : ""}> Payroll checked the schedule</label>
@@ -516,8 +524,10 @@ function paperHtml() {
           <tr><td>Payments already received</td><td></td><td></td><td class="money">-${usd(a.paid)}</td></tr>
           <tr><td><b>Balance owed</b></td><td></td><td></td><td class="money"><b>${usd(owed(a))}</b></td></tr>
         </tbody></table>
-      <p style="margin-top:10px"><b>Repayment plan:</b> ${a.spread - 1} paychecks of ${usd(s.each)} and a final paycheck of ${usd(s.last)}, taken ${taxWords(a)}, starting ${a.start}. These are on top of your regular deductions.</p>
+      <p style="margin-top:10px"><b>Repayment plan:</b> ${a.spread - 1} paychecks of ${usd(s.each)} and a final paycheck of ${usd(s.last)}, taken ${taxWords(a)}, starting ${a.start}. </p>
+      <p style="margin-top:10px"><b>Each paycheck during repayment:</b> ${impact(a)}. After that, your deduction goes back to ${usd(perCheck(a))}.</p>
       <p style="margin-top:10px">Questions, or need a different schedule? Contact the Benefits Department before your first paycheck.</p>
+      <p style="margin-top:18px"><b>Your authorization.</b> I agree to the paycheck deductions shown in this repayment plan. No catch-up deduction will be taken until this form is signed and returned.</p>
       <p style="margin-top:28px">Employee signature: ______________________________ &nbsp; Date: ______________</p>
     </div>`;
   }
@@ -528,9 +538,11 @@ Hi ${c.name},
 
 Welcome back. While you were on an unpaid leave of absence, your benefit coverage stayed active and your usual paycheck deductions were paused.
 
-Your share of the premiums for that time comes to ${usd(owed(a))}. We plan to collect it over ${a.spread} paychecks: ${a.spread - 1} of ${usd(s.each)} and a final one of ${usd(s.last)}, ${taxWords(a)}, starting with ${a.start}. This is on top of your regular deductions.
+Your share of the premiums for that time comes to ${usd(owed(a))}. We plan to collect it over ${a.spread} paychecks: ${a.spread - 1} of ${usd(s.each)} and a final one of ${usd(s.last)}, ${taxWords(a)}, starting with ${a.start}.
 
-A statement with the full breakdown is attached. Please review it, sign it and send it back before your first paycheck. If this schedule is hard for you, reply to this email and we will work out another one.
+During that time each paycheck will show ${impact(a)}. After that, your deduction goes back to ${usd(perCheck(a))}.
+
+A statement with the full breakdown is attached. Please review it, sign it and send it back. We will not take a catch-up deduction until we have your signed copy. If this schedule is hard for you, reply to this email and we will work out another one.
 
 Benefits Department
 Sample Employer`;
