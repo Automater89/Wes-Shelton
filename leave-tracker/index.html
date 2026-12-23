@@ -19,7 +19,7 @@
 }
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--page); color: var(--ink); font: 16px/1.45 var(--body); }
-main { max-width: 1080px; margin: 0 auto; padding: 20px 16px 48px; display: grid; gap: 20px; }
+main { max-width: 1080px; margin: 0 auto; padding: 20px 16px 120px; display: grid; gap: 20px; }
 h1 { font: 600 1.9rem/1.15 var(--display); margin: 0; text-wrap: balance; }
 h2 { font: 600 1.25rem/1.2 var(--display); margin: 0 0 4px; }
 main > *, .grid2 > * { min-width: 0; }   /* lets wide tables scroll inside their card */
@@ -70,7 +70,13 @@ td.num, th.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
 .doc span:first-child { flex: 1 1 200px; }
 .link { border: 0; background: none; padding: 0; color: var(--accent); text-decoration: underline; }
 .note { display: block; margin-top: 4px; }
-.say { border-left: 6px solid var(--accent); }
+/* The confirmation bar stays at the bottom of the screen, so it shows wherever you are on the page. */
+.say { position: fixed; left: 50%; bottom: 14px; transform: translateX(-50%); width: min(720px, calc(100vw - 24px)); z-index: 5;
+  border: 2px solid var(--accent); border-left-width: 8px; box-shadow: 0 6px 24px rgba(20, 30, 40, .25); }
+.flash { animation: flash 2.4s ease-out 1; }
+@keyframes flash { 0%, 55% { background: #fff3c4; } 100% { background: transparent; } }
+@media (prefers-reduced-motion: reduce) { .flash { animation: none; outline: 3px solid var(--warn); } }
+.try li button { margin-left: 6px; padding: 2px 10px; }
 .say[hidden] { display: none; }
 .stack select { max-width: 140px; }
 .name { border: 0; background: none; padding: 0; font-weight: 700; text-align: left; text-decoration: underline; text-decoration-color: var(--line); }
@@ -88,13 +94,19 @@ input[type="text"] { font: inherit; color: var(--ink); background: var(--card); 
 .check { display: flex !important; grid-auto-flow: column; gap: 6px; align-items: center; font-size: 1rem !important; color: var(--ink) !important; }
 .money { font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
 .paper { max-width: 720px; }
+/* The statement and email open in a pop-up on top of the page. */
+#paper { width: min(760px, 94vw); max-height: 90vh; overflow: auto; padding: 20px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); color: var(--ink); }
+#paper::backdrop { background: rgba(20, 30, 40, .55); }
+.tabs button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--card); font-weight: 700; }
+.ready { border: 2px solid var(--accent); border-radius: 10px; padding: 12px; margin-top: 12px; }
 .paper pre { font: inherit; white-space: pre-wrap; margin: 0; }
 button:disabled { opacity: .5; cursor: not-allowed; }
 /* Printing: show only the statement, in black on white. */
 @media print {
   body { background: #fff; color: #000; }
   main > *:not(#paper) { display: none !important; }
-  #paper { border: 0; padding: 0; }
+  #paper { position: static; width: auto; max-height: none; overflow: visible; border: 0; padding: 0; }
+  #paper::backdrop { display: none; }
   #paper .no-print { display: none !important; }
 }
 .try { border-left: 5px solid var(--accent); }
@@ -125,16 +137,17 @@ a { color: var(--accent); }
 
 <section class="card try">
   <h2>Try these three things</h2>
-  <p class="small muted">Each one takes under a minute. Reload the page to start over.</p>
+  <p class="small muted">Each one takes under a minute. "Show me" takes you to the case. Reload the page to start over.</p>
   <ol>
-    <li><b>A case nobody owns.</b> Press "Step done" on A. Rivera. The tracker stops you until the case has a Case Lead. Pick one from the list, and the case can move.</li>
-    <li><b>A hand-off between teams.</b> Press "Step done" on M. Chen. The message says the next step now belongs to the HR Business Partners, and the Case Lead stays the same.</li>
-    <li><b>Coming back from leave.</b> Press R. Haddad's name, scroll to the premiums, tick both sign-offs and press "Show the statement". It never names the type of leave.</li>
+    <li><b>A case nobody owns.</b> <button type="button" class="done" data-show="A. Rivera">Show me</button> Press "Step done" on A. Rivera. The tracker stops you until the case has a Case Lead. Pick one from the list, and the case can move.</li>
+    <li><b>A hand-off between teams.</b> <button type="button" class="done" data-show="M. Chen">Show me</button> Press "Step done" on M. Chen. The message says the next step now belongs to the HR Business Partners, and the Case Lead stays the same.</li>
+    <li><b>Coming back from leave.</b> <button type="button" class="done" data-show="R. Haddad">Show me</button> This opens R. Haddad's case at "Benefit premiums missed during leave". Tick both sign-offs. Two buttons unlock: "Show the statement" and "Preview the return-to-work email". Each opens in a pop-up, and neither names the type of leave.</li>
   </ol>
 </section>
 
 <section class="card">
-  <h2>How to use it</h2>
+  <details>
+    <summary><h2 style="display:inline">How to use it</h2> <span class="small muted">(press to open)</span></summary>
   <ol>
     <li>Pick your team under "Show cases for". You see your team's cases, plus any case with no Case Lead.</li>
     <li>Work the list from the top. The most urgent case is first.</li>
@@ -143,6 +156,7 @@ a { color: var(--accent); }
     <li>On a case marked "premiums", open it to work out the benefit premiums missed during leave, set a repayment plan and preview the statement and the return-to-work email.</li>
     <li>Check "New mail to review". An envelope on a case means that employee, or their doctor, wrote in.</li>
   </ol>
+</details>
 </section>
 
 <section class="tiles" id="tiles" aria-label="Counts for all teams. Press one to filter the list."></section>
@@ -193,7 +207,7 @@ a { color: var(--accent); }
   </details>
 </section>
 
-<section class="card" id="paper" hidden></section>
+<dialog id="paper" aria-label="Statement or email preview"></dialog>
 
 <section class="card">
   <div class="row" style="justify-content: space-between">
@@ -221,11 +235,13 @@ a { color: var(--accent); }
 </section>
 
 <section class="card rules" id="rules">
-  <h2>Rules at a glance</h2>
+  <details>
+    <summary><h2 style="display:inline">Rules at a glance</h2> <span class="small muted">(press to open)</span></summary>
   <p class="small muted">Plain-language summaries for quick lookup. Pick a topic. The same rules show inside each case when you open it.</p>
   <div class="row pick" id="rule-buttons" style="margin: 10px 0"></div>
   <div id="rule-body"></div>
   <p class="small muted" style="margin-top: 10px">A summary, not legal advice. Confirm with counsel and your carrier before acting on a case.</p>
+</details>
 </section>
 
 <div class="grid2">
@@ -255,7 +271,8 @@ a { color: var(--accent); }
     <ul id="closed"></ul>
   </section>
   <section class="card">
-    <h2>Example split of the work</h2>
+    <details>
+    <summary><h2 style="display:inline">Example split of the work</h2> <span class="small muted">(press to open)</span></summary>
     <p class="small muted">A starting point. The team decides the real split.</p>
     <div class="scroll"><table>
       <thead><tr><th>What</th><th>Who</th></tr></thead>
@@ -268,11 +285,13 @@ a { color: var(--accent); }
       </tbody>
     </table></div>
     <p class="small muted" style="margin-top: 8px">Where Safety or Employee Health handles the injury report, add it as a third team. Payroll and the carrier can be added the same way.</p>
-  </section>
+  </details>
+</section>
 </div>
 
 <section class="card small">
-  <h2>Why it is built this way</h2>
+  <details>
+    <summary><h2 style="display:inline">Why it is built this way</h2> <span class="small muted">(press to open)</span></summary>
   <ul>
     <li><b>One list, one named lead per case.</b> SHRM reports that weak coordination between departments or vendors, little training and no tracking system make it hard to manage workers' comp or disability claims with FMLA. A central leave function is a common fix.</li>
     <li><b>Hand-offs are visible.</b> When a step moves to the other team, the lead stays the same, a message says what changed, and the case carries a short note.</li>
@@ -297,6 +316,7 @@ a { color: var(--accent); }
     <a href="https://absencesoft.com/resources/how-five-data-reports-can-transform-your-leave-and-accommodations-programs/">AbsenceSoft on leave reports</a>.
   </p>
   <p style="margin-top: 8px" class="muted">About this demo: designed by Wes Shelton and built with an AI coding assistant. The FMLA and disability steps reflect case work he has done. The workers' comp steps come from Michigan agency guidance and would be confirmed with the carrier before real use.</p>
+</details>
 </section>
 
 </main>
@@ -521,10 +541,13 @@ function arrearsBlock(c, i) {
       <label class="check"><input type="checkbox" id="arr-okBenefits-${i}" data-arr="${i}-okBenefits" ${a.okBenefits ? "checked" : ""}> Benefits checked the amounts</label>
       <label class="check"><input type="checkbox" id="arr-okPayroll-${i}" data-arr="${i}-okPayroll" ${a.okPayroll ? "checked" : ""}> Payroll checked the schedule</label>
     </div>
-    <div class="row" style="margin-top:10px">
-      <button type="button" data-paper="statement-${i}" ${approved(a) ? "" : "disabled"}>Show the statement</button>
-      <button type="button" data-paper="email-${i}" ${approved(a) ? "" : "disabled"}>Preview the return-to-work email</button>
-      <span class="small muted">${approved(a) ? "Both teams signed off." : "Both sign-offs are needed first."}</span>
+    <div class="${approved(a) ? "ready" : ""}" style="${approved(a) ? "" : "margin-top:10px"}">
+      <p><b>${approved(a) ? "✓ Ready. Two documents are unlocked:" : "Tick both sign-offs above to unlock two documents."}</b></p>
+      <div class="row" style="margin-top:8px">
+        <button type="button" class="${approved(a) ? "done" : ""}" data-paper="statement-${i}" ${approved(a) ? "" : "disabled"}>Show the statement</button>
+        <button type="button" class="${approved(a) ? "done" : ""}" data-paper="email-${i}" ${approved(a) ? "" : "disabled"}>Preview the return-to-work email</button>
+      </div>
+      <p class="small muted" style="margin-top:6px">Each one opens in a pop-up on top of this page.</p>
     </div>
   </div>`;
 }
@@ -534,10 +557,14 @@ function paperHtml() {
   const c = cases.find(x => x.name === paper.name); if (!c || !c.arrears) return "";
   const a = c.arrears, s = schedule(a), day = today.toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" });
   const close = `<button type="button" id="paper-close" class="no-print">Close</button>`;
+  const i = cases.indexOf(c);
+  const tabs = `<div class="row tabs no-print" style="margin-bottom:12px">
+    <button type="button" data-paper="statement-${i}" aria-pressed="${paper.kind === "statement"}">1. Premium statement</button>
+    <button type="button" data-paper="email-${i}" aria-pressed="${paper.kind === "email"}">2. Return-to-work email</button></div>`;
   if (paper.kind === "statement") {
     const rows = a.plans.map(p => `<tr><td>${p.name}</td><td class="money">${usd(p.perCheck)}</td><td class="money">${a.missed}</td><td class="money">${usd(p.perCheck * a.missed)}</td></tr>`).join("");
     const framed = self !== top;   // inside another page, the browser may block printing
-    return `<div class="paper">
+    return `<div class="paper">${tabs}
       <div class="row no-print" style="justify-content: space-between"><span class="small muted">Statement preview. Sample data.</span><span class="row">${framed ? '<span class="small muted">To print or save as PDF, open the demo in its own browser tab.</span>' : '<button type="button" id="paper-print">Print or save as PDF</button>'}${close}</span></div>
       <h2 style="margin-top:10px">Benefit premium statement</h2>
       <p class="muted">Sample Employer, Benefits Department &nbsp;|&nbsp; ${day}</p>
@@ -571,10 +598,16 @@ A statement with the full breakdown is attached. Please review it, sign it and s
 
 Benefits Department
 Sample Employer`;
-  return `<div class="paper">
+  return `<div class="paper">${tabs}
     <div class="row" style="justify-content: space-between"><span class="small muted">Email preview. Nothing is sent from this demo.</span><span class="row"><button type="button" id="paper-copy">Copy the text</button>${close}</span></div>
     <pre id="paper-text" style="margin-top:10px">${text}</pre></div>`;
 }
+
+// Esc closes the pop-up; so does a press on the dark area around it.
+document.addEventListener("DOMContentLoaded", () => {
+  $("paper").addEventListener("close", () => { if (paper) { paper = null; draw(); } });
+  $("paper").addEventListener("click", (e) => { if (e.target === $("paper")) { paper = null; draw(); } });
+});
 
 // The panel that opens under a case: documents and notes on the left, rules on the right.
 function detail(c, i) {
@@ -607,7 +640,7 @@ function draw() {
 
   // The confirmation message, with Undo.
   $("say").hidden = message === "";
-  $("say").innerHTML = `<div class="row" style="justify-content: space-between"><span>${message}</span>${before ? '<button type="button" id="undo">Undo</button>' : ""}</div>`;
+  $("say").innerHTML = `<div class="row" style="justify-content: space-between"><span>${message}</span><span class="row">${before ? '<button type="button" id="undo">Undo</button>' : ""}<button type="button" id="say-close" aria-label="Close this message">Close</button></span></div>`;
 
   // Team buttons and the case type picker.
   $("team-buttons").innerHTML = ["Everyone", ...TEAMS].map(t =>
@@ -645,8 +678,9 @@ function draw() {
 
   // The statement or email preview, when one is open.
   const sheet = paper ? paperHtml() : "";
-  $("paper").hidden = sheet === "";
   $("paper").innerHTML = sheet;
+  if (sheet && !$("paper").open) $("paper").showModal();
+  if (!sheet && $("paper").open) $("paper").close();
 
   // New mail: matched mail names its case; unmatched mail asks to be linked.
   $("mail-title").textContent = `New mail to review (${mail.length})`;
@@ -721,11 +755,26 @@ function stepDone(i) {
   if (moved) c.note = { text: `Handed to ${TEAMS[step(c).team]} for "${step(c).do}".`, by: initials(c), ago: 0 };
 }
 
+// "Show me": clear the filters, go to the case and flash it. R. Haddad opens at the premium section.
+function showCase(name) {
+  const i = cases.findIndex(c => c.name === name);
+  if (i < 0) { message = `${name} is closed in this visit. Reload the page to start over.`; draw(); return; }
+  team = "Everyone"; type = "All types"; tile = ""; message = "";
+  if (cases[i].arrears) open = name;
+  draw();
+  const row = document.querySelector(`[data-open="${i}"]`).closest("tr");
+  const target = (cases[i].arrears && document.querySelector(".arr")) || row;
+  target.scrollIntoView({ block: "center", behavior: "smooth" });
+  row.classList.add("flash"); if (target !== row) target.classList.add("flash");
+}
+
 document.addEventListener("click", (e) => {
   const b = e.target.closest("button"); if (!b) return;
+  if (b.dataset.show) { showCase(b.dataset.show); return; }
   if (b.id === "undo" && before) {                           // put the saved copy back
     ({ cases, closed, mail } = JSON.parse(before)); before = ""; message = "Undone."; paper = null;
   }
+  if (b.id === "say-close") message = "";
   if (b.dataset.tile !== undefined) tile = b.dataset.tile;
   if (b.dataset.team) team = b.dataset.team;
   if (b.id === "clear") { team = "Everyone"; type = "All types"; tile = ""; }
@@ -745,7 +794,7 @@ document.addEventListener("click", (e) => {
   }
   if (b.dataset.paper) {                                     // open the statement or the email preview
     const [kind, i] = b.dataset.paper.split("-");
-    paper = { kind, name: cases[+i].name }; message = kind === "statement" ? "Statement ready below the list." : "Email preview ready below the list. Nothing is sent.";
+    paper = { kind, name: cases[+i].name }; message = "";
   }
   if (b.id === "paper-close") paper = null;
   if (b.id === "paper-print") { try { window.print(); } catch (err) { message = "Printing is blocked here. Open the demo in its own browser tab."; } return; }
