@@ -17,6 +17,10 @@ Each example is labeled so it's clear what kind of work it was:
 
 Workplace figures appear only where they're program measures I can stand behind, and each case study includes a short "Scope of this example" note. No employer screenshots, diagrams, or internal materials are included.
 
+## Shared leave tracker demo
+
+`leave-tracker/index.html` is a one-file interactive demo with made-up data: https://wesshelton.com/leave-tracker/. It is a portfolio example, not a system in use anywhere.
+
 ## Technical notes
 
 - One static `index.html` with inline CSS and plain JavaScript. No build step and no tracking.
