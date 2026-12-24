@@ -98,8 +98,6 @@ section{scroll-margin-top:16px}
 .lanes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
 .lane{min-height:56px;padding:10px 16px;border-radius:8px;border:1.5px solid var(--line-2);background:var(--surface);color:var(--ink);font:600 16px var(--sans);cursor:pointer}
 .lane[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:#fff}
-.lane-extra{margin-top:10px;min-height:44px;padding:0 4px;border:0;background:transparent;color:var(--teal);font:600 15px var(--sans);cursor:pointer;text-underline-offset:4px}
-.lane-extra[aria-pressed="true"]{text-decoration:underline}
 .cards{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px}
 .card{display:flex;flex-direction:column;gap:16px;padding:32px;border:1px solid var(--line);border-radius:12px;background:var(--surface-2)}
 .card h3{font-size:24px;line-height:1.25}
@@ -289,17 +287,15 @@ section{scroll-margin-top:16px}
     <div class="work-head">
       <div>
         <h2 id="work-h">Selected Work</h2>
-        <p class="intro" id="lane-intro">Benefits work showed me where systems break down for employees, like rejected eligibility files and data that doesn't match between vendors. I use that when I gather requirements, test a workflow, or write the guidance people will read.</p>
+        <p class="intro" id="lane-intro">Day to day, my benefits work was enrollment and life-event changes, COBRA, dependent eligibility audits, medical child support orders, eligibility file rejects, Excel audits, vendor coordination, and open-enrollment and new-hire presentations. It showed me where systems break down for employees, like data that doesn't match between vendors. I use that when I gather requirements, test a workflow, or write the guidance people will read.</p>
       </div>
       <div>
         <p class="lane-label" id="lane-label">View work for</p>
         <div class="lanes" role="group" aria-labelledby="lane-label">
-          <button type="button" class="lane" data-lane="hr" aria-pressed="true">HRIS &amp; Benefits Systems</button>
+          <button type="button" class="lane" data-lane="hr" aria-pressed="true">Benefits Operations &amp; HRIS</button>
           <button type="button" class="lane" data-lane="ai" aria-pressed="false">AI Enablement</button>
           <button type="button" class="lane" data-lane="process" aria-pressed="false">Process &amp; IT Delivery</button>
         </div>
-        <button type="button" class="lane-extra" data-lane="ops" aria-pressed="false">Also: Benefits Operations</button>
-        <button type="button" class="lane-extra" data-lane="intake" aria-pressed="false">Also: Intake &amp; Process Governance</button>
       </div>
     </div>
 
@@ -578,10 +574,8 @@ section{scroll-margin-top:16px}
   };
   var LANES = {
     ai: { label: 'AI Enablement', intro: 'My AI work was hands-on: a 500+ prompt library with responsible-AI documentation, a learning series with 1,019 attendees in 2025, and tools I built and put in front of users. Not every problem needed AI. The Legal mailbox flow is a standard workflow, and for Legal intake routing I recommended a workflow over an agent.', order: ['learning', 'prompts', 'legal', 'mailbox'] },
-    hr: { label: 'HRIS & Benefits Systems', intro: 'Benefits work showed me where systems break down for employees, like rejected eligibility files and data that doesn\'t match between vendors. I use that when I gather requirements, test a workflow, or write the guidance people will read.', order: ['audits', 'apm', 'offboarding'] },
-    process: { label: 'Process & IT Delivery', intro: 'I look at how the work moves before I pick a tool. I helped IT teams document 29 processes in a shared library, managed the ServiceNow application portfolio, and piloted a Copilot Studio tool for recurring content conversion. I\'m also a Lean Six Sigma Black Belt.', order: ['library', 'apm', 'scorm'] },
-    ops: { label: 'Benefits Operations', intro: 'Day to day, my benefits work was enrollment and life-event changes, COBRA, dependent eligibility audits, medical child support orders, eligibility file rejects, Excel audits, vendor coordination, and open-enrollment and new-hire presentations.', order: ['audits', 'tracker', 'offboarding'] },
-    intake: { label: 'Intake & Process Governance', intro: 'For application portfolio and business analysis roles. In IT I managed the ServiceNow application portfolio, reviewed new software requests with IT security, and helped the IT teams document their processes.', order: ['apm', 'legal', 'library'] }
+    hr: { label: 'Benefits Operations & HRIS', intro: 'Day to day, my benefits work was enrollment and life-event changes, COBRA, dependent eligibility audits, medical child support orders, eligibility file rejects, Excel audits, vendor coordination, and open-enrollment and new-hire presentations. It showed me where systems break down for employees, like data that doesn\'t match between vendors. I use that when I gather requirements, test a workflow, or write the guidance people will read.', order: ['audits', 'tracker', 'offboarding', 'apm'] },
+    process: { label: 'Process & IT Delivery', intro: 'I look at how the work moves before I pick a tool. I helped IT teams document 29 processes in a shared library, managed the ServiceNow application portfolio, reviewed new software requests with IT security, and piloted a Copilot Studio tool for recurring content conversion. I\'m also a Lean Six Sigma Black Belt.', order: ['library', 'apm', 'legal', 'scorm'] }
   };
 
   var lane = 'hr', lastTrigger = null;
@@ -603,9 +597,6 @@ section{scroll-margin-top:16px}
     var L = LANES[lane];
     $('lane-intro').textContent = L.intro;
     document.querySelectorAll('[data-lane]').forEach(function(b){ b.setAttribute('aria-pressed', b.dataset.lane === lane ? 'true' : 'false'); });
-    document.querySelectorAll('.lane-extra').forEach(function(x){
-      x.textContent = (lane === x.dataset.lane ? 'Showing: ' : 'Also: ') + LANES[x.dataset.lane].label;
-    });
     var ul = $('cards'); ul.innerHTML = '';
     L.order.forEach(function(id){
       var c = CASES[id];
