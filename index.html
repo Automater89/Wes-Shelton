@@ -115,6 +115,8 @@ section{scroll-margin-top:16px}
 .scan strong{font-family:var(--serif);font-size:20px;line-height:1.2;color:var(--teal-dark)}
 .scan strong.num{font-size:30px}
 .scan span{font-size:13px;line-height:1.35;color:var(--muted-2)}
+.demo-links{margin:0;font-size:15px;font-weight:600}
+.demo-links a{display:inline;min-height:0;color:var(--teal-dark)}
 .chips{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:8px}
 .chips li{padding:4px 10px;border-radius:6px;background:var(--chip);font-size:13px;font-weight:500;color:var(--muted)}
 .card-btn{align-self:flex-start;min-height:46px;padding:0 20px;border-radius:8px;border:1.5px solid var(--ink);background:var(--surface);color:var(--ink);font:600 15px var(--sans);cursor:pointer}
@@ -507,6 +509,7 @@ section{scroll-margin-top:16px}
       scope: 'No volume or cycle-time figures. Routing details stay private.'
     },
     audits: {
+      demos: [['Carrier bill check', '/carrier-bill-check/'], ['Eligibility file reject desk', '/reject-desk/']],
       scan: [['Weekly','Payroll result checks'],['Form 5500','And 1095-C, prepared'],['Carriers','Eligibility files sent']],
       title: 'Benefits Data, Compliance and Vendor Files', kind: 'summary', kindLabel: 'Experience summary', status: '',
       card: 'I ran benefits audits in Excel, prepared Form 5500 filings and ACA 1095-C reporting for final approval, processed 401(k) transactions, and sent eligibility files to carriers and monitored the transfers.',
@@ -563,6 +566,7 @@ section{scroll-margin-top:16px}
       scope: 'A separate project from Legal intake routing. Mailbox and record details stay private.'
     },
     tracker: {
+      demos: [['Shared leave tracker', '/leave-tracker/']],
       scan: [['Team','Cross-functional build'],['Routing','Requests and notifications'],['One door','For benefits requests']],
       title: 'Benefits Customer Service Tracker', kind: 'contrib', kindLabel: 'Workplace contribution', status: 'Cross-functional contribution',
       card: 'I was part of a cross-functional team that built a Benefits Customer Service Tracker on SharePoint. Power Automate routed requests and sent notifications, so the team could see incoming requests and who was handling them.',
@@ -593,6 +597,16 @@ section{scroll-margin-top:16px}
     return ul;
   }
 
+  // A line of links to the live demos that go with a piece of work
+  function demoLinks(c){
+    var p = el('p', 'demo-links', c.demos.length > 1 ? 'Try the related demos: ' : 'Try a related demo: ');
+    c.demos.forEach(function(d, i){
+      if (i) p.appendChild(document.createTextNode(' and '));
+      var a = el('a', null, d[0]); a.href = d[1]; p.appendChild(a);
+    });
+    return p;
+  }
+
   function renderLane(){
     var L = LANES[lane];
     $('lane-intro').textContent = L.intro;
@@ -616,6 +630,7 @@ section{scroll-margin-top:16px}
         li.appendChild(s);
       }
       if (c.tools.length) li.appendChild(chips(c.tools));
+      if (c.demos) li.appendChild(demoLinks(c));
       var b = el('button', 'card-btn', 'Read Case Study');
       b.type = 'button';
       b.setAttribute('aria-label', 'Read case study: ' + c.title);
@@ -641,6 +656,7 @@ section{scroll-margin-top:16px}
     } else {
       c.paras.forEach(function(t){ p.appendChild(el('p', null, t)); });
     }
+    if (c.demos) p.appendChild(demoLinks(c));
     $('measures').hidden = !c.measures;
     var d = $('delivered'); d.innerHTML = '';
     c.delivered.forEach(function(t){ d.appendChild(el('li', null, t)); });
