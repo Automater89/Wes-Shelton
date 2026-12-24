@@ -266,7 +266,7 @@ const CASES = [
     compare: [["Plan", "PPO Plus 2027, Family", "PPO27B", "Knows PPO27, not PPO27B"], ["Coverage begins", "January 1, 2027", "January 1, 2027", "No record"]],
     lines: ["INS*Y*18*021*28*A***FT~", "REF*0F*000552140~", "REF*1L*G20417~", "NM1*IL*1*BANERJEE*T~", "DMG*D8*19880912*F~", "HD*021**HLT*[[PPO27B]]*FAM~", "DTP*348*D8*20270101~"],
     route: "File owner",
-    why: "The election is right. The table that turns our plan name into the carrier's plan code has the wrong code for the new 2027 plan. Everyone who picked this plan will fail the same way.",
+    why: "The election is right. The file sent PPO27B, and the carrier only knows PPO27. Other records on this plan went out as PPO27 and loaded, so one entry in the table that turns our plan name into the carrier's plan code is wrong. Any record that hits that entry will fail the same way.",
     wrong: { "Enrollment record": "The election is valid. Changing it to clear a reject would change what the employee chose.", "Carrier": "The carrier's code matches the contract. Our file sent a code that does not exist.", "No fix needed": "The record did not load. T. Banerjee would show no coverage on January 1." },
     next: "Send the file owner the plan name, the code sent and the code the carrier expects. Ask who else elected this plan.",
     manual: "Ask the carrier to add T. Banerjee by hand today, so coverage shows on January 1." },

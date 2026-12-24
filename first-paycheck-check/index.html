@@ -151,7 +151,7 @@ a { color: var(--accent); }
   <ol>
     <li><b>Three people, one cause.</b> <button type="button" class="done" data-show="C. Oyelaran">Show me</button> Three paychecks are $6.00 short. It is one rate that was not updated, so it is one fix for Payroll, not three.</li>
     <li><b>A zero that is right.</b> <button type="button" class="done" data-show="I. Bergstrom">Show me</button> Nothing was deducted for I. Bergstrom, and nothing should have been. See why, and where the missed cost goes.</li>
-    <li><b>The yearly amount divided by the wrong number.</b> <button type="button" class="done" data-show="B. Nakamura">Show me</button> A spending account election split over 24 paychecks when there are 26.</li>
+    <li><b>The yearly amount divided by the wrong number.</b> <button type="button" class="done" data-show="B. Nakamura">Show me</button> A health FSA election split over 24 paychecks when there are 26.</li>
   </ol>
 </section>
 
@@ -220,7 +220,7 @@ a { color: var(--accent); }
       <thead><tr><th>Benefit</th><th class="num">Employee only</th><th class="num">Employee + spouse</th><th class="num">Family</th></tr></thead>
       <tbody id="sched"></tbody>
     </table></div>
-    <p class="small" style="margin-top: 8px">Health spending account: the yearly amount the employee elected, divided by 26 paychecks.</p>
+    <p class="small" style="margin-top: 8px">Health FSA (flexible spending account): the yearly amount the employee elected, divided by 26 paychecks. This sample employer offers no HSA.</p>
   </details>
 </section>
 
@@ -279,11 +279,11 @@ const COST = {
 };
 
 // Each person: what they elected for 2027 and what payroll deducted on January 8.
-// elect: [benefit, tier]. fsa: yearly spending account election. paid: benefit -> dollars deducted.
+// elect: [benefit, tier]. fsa: yearly health FSA election. paid: benefit -> dollars deducted.
 // noPay: a reason nothing should be deducted on this check.
 const PEOPLE = [
   { name: "A. Whitfield", elect: [["Medical PPO", "Employee only"], ["Dental", "Employee only"], ["Vision", "Employee only"]], paid: { "Medical PPO": 98.50, "Dental": 12.00, "Vision": 4.50 } },
-  { name: "B. Nakamura",  elect: [["Medical PPO", "Family"], ["Dental", "Family"], ["Vision", "Family"]], fsa: 2600, paid: { "Medical PPO": 310.00, "Dental": 34.00, "Vision": 11.00, "Health spending account": 108.33 } },
+  { name: "B. Nakamura",  elect: [["Medical PPO", "Family"], ["Dental", "Family"], ["Vision", "Family"]], fsa: 2600, paid: { "Medical PPO": 310.00, "Dental": 34.00, "Vision": 11.00, "Health FSA": 108.33 } },
   { name: "C. Oyelaran",  elect: [["Medical HDHP", "Employee only"]], paid: { "Medical HDHP": 55.00 } },
   { name: "D. Kowalczyk", elect: [["Medical HDHP", "Employee only"], ["Vision", "Employee only"]], paid: { "Medical HDHP": 55.00, "Vision": 4.50 } },
   { name: "E. Sandoval",  elect: [["Medical HDHP", "Employee only"], ["Dental", "Employee only"]], paid: { "Medical HDHP": 55.00, "Dental": 12.00 } },
@@ -294,7 +294,7 @@ const PEOPLE = [
   { name: "J. Mwangi",    elect: [["Medical HDHP", "Family"], ["Dental", "Family"]], paid: {}, noPay: "waiting" },
   { name: "K. Rossi",     elect: [["Dental", "Employee only"]], paid: { "Dental": 12.00 } },
   { name: "L. Petrovic",  elect: [["Medical PPO", "Employee + spouse"], ["Vision", "Employee + spouse"]], paid: { "Medical PPO": 215.00, "Vision": 8.00 } },
-  { name: "N. Park",      elect: [["Medical HDHP", "Family"], ["Dental", "Family"]], fsa: 1300, paid: { "Medical HDHP": 205.00, "Dental": 34.00, "Health spending account": 50.00 } }
+  { name: "N. Park",      elect: [["Medical HDHP", "Family"], ["Dental", "Family"]], fsa: 1300, paid: { "Medical HDHP": 205.00, "Dental": 34.00, "Health FSA": 50.00 } }
 ];
 
 // What we know about each exception. The check works out the dollars; these notes explain why.
@@ -345,7 +345,7 @@ const sum = list => cents(list.reduce((t, n) => t + n, 0));
 // Every deduction line for one person: what the election calls for and what payroll took.
 function linesFor(p) {
   const out = p.elect.map(([benefit, tier]) => ({ benefit, tier, expected: COST[benefit][tier] }));
-  if (p.fsa) out.push({ benefit: "Health spending account", tier: usd(p.fsa) + " a year", expected: cents(p.fsa / PAYS) });
+  if (p.fsa) out.push({ benefit: "Health FSA", tier: usd(p.fsa) + " a year", expected: cents(p.fsa / PAYS) });
   // A deduction payroll took for something the person did not elect.
   Object.keys(p.paid).forEach(b => { if (!out.some(l => l.benefit === b)) out.push({ benefit: b, tier: "Not elected", expected: 0 }); });
   return out.map(l => {
@@ -369,7 +369,7 @@ const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;",
 const signed = n => n === 0 ? "$0.00" : (n > 0 ? "+" : "") + usd(n);
 
 function drawTables() {
-  $("elect").innerHTML = PEOPLE.map(p => `<tr><td>${esc(p.name)}</td><td class="small">${p.elect.map(e => esc(e[0] + ", " + e[1])).join("<br>")}${p.fsa ? "<br>Health spending account, " + usd(p.fsa) + " a year" : ""}</td></tr>`).join("");
+  $("elect").innerHTML = PEOPLE.map(p => `<tr><td>${esc(p.name)}</td><td class="small">${p.elect.map(e => esc(e[0] + ", " + e[1])).join("<br>")}${p.fsa ? "<br>Health FSA, " + usd(p.fsa) + " a year" : ""}</td></tr>`).join("");
   $("pay").innerHTML = PEOPLE.map(p => {
     const keys = Object.keys(p.paid);
     if (!keys.length) return `<tr><td>${esc(p.name)}</td><td class="muted">No benefit deductions</td><td class="num money">$0.00</td></tr>`;

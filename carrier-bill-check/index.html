@@ -184,6 +184,7 @@ a { color: var(--accent); }
       <tbody>
         <tr><td><span class="pill crit">! Billed too much</span></td><td>The carrier charged for someone or something our records say it should not.</td><td>Run the checks, then ask the carrier for a credit.</td></tr>
         <tr><td><span class="pill crit">! Billed too little</span></td><td>The carrier charged less than the contract says, or left out someone who is enrolled.</td><td>Tell the carrier. Expect a charge on a later bill.</td></tr>
+        <tr><td><span class="pill crit">! Reported late by us</span></td><td>We sent the change to the carrier late, so the bill is right by what the carrier knew. Earlier months were billed too.</td><td>Run the three checks, then ask for credits. Months outside the carrier's credit limit may not come back.</td></tr>
         <tr><td><span class="pill warn">&#9650; Timing</span></td><td>The change reached the carrier after December 10, so this bill could not show it.</td><td>Nothing now. Look for it on the February bill.</td></tr>
         <tr><td><span class="pill good">&#10003; Correct</span></td><td>The line looks odd but is right.</td><td>Nothing.</td></tr>
         <tr><td><b>Expected premium</b></td><td>What this bill would total if every line matched our enrollment at contract rates.</td><td>Compare it. It is not the amount to pay.</td></tr>
@@ -307,7 +308,7 @@ const BILL = [
 ];
 
 // What we already know about each odd line. The check works out the dollars; these notes explain why.
-// kind: over = billed too much, under = billed too little, timing = will fix itself, ok = looks odd but is right.
+// kind: over = billed too much, under = billed too little, late = we told the carrier late, timing = will fix itself, ok = looks odd but is right.
 const NOTES = {
   "B. Okoye": { kind: "under", found: "Billed at last year's Family rate",
     why: "The bill shows $1,760, the 2026 rate. The 2027 contract rate is $1,850.",
@@ -317,8 +318,8 @@ const NOTES = {
     next: "Ask the carrier for a credit. This is the third bill with the same line, so ask for November and December too.",
     who: "Benefits, then the carrier", earlier: 2600, earlierText: "November and December were also billed: $2,600 more to request.",
     checks: ["Payroll took no premiums after October: confirmed", "Claims paid after October 31: ask the carrier", "COBRA notice: sent October 22"] },
-  "F. Lindgren": { kind: "timing", found: "Left in August. We told the carrier late",
-    why: "The termination was not sent until December 14, after this bill was made. So this January line is timing: it should come back as a credit on the February bill.",
+  "F. Lindgren": { kind: "late", found: "Left in August. We told the carrier late",
+    why: "The termination was not sent until December 14, after this bill was made. That is our late report, not a carrier error and not ordinary timing. The January line should come back as a credit on the February bill, but four earlier months were billed too.",
     next: "Run the three checks, then ask for credits for the earlier months. The carrier gives credits back 60 days from December 14.",
     who: "Benefits, then manager review", earlier: 2480,
     earlierText: "September to December were billed too: $2,480. November and December ($1,240) fall inside the 60 days. September and October ($1,240) fall outside and may not come back.",
@@ -348,7 +349,8 @@ const NOTES = {
     next: "Nothing on this bill. Track the employee's missed share in the leave tracker.", who: "Nobody" }
 };
 const STATUSES = ["Not started", "Requested", "Approved", "Posted", "Denied"];
-const RESULT = { over: ["crit", "! Billed too much"], under: ["crit", "! Billed too little"], timing: ["warn", "\u25B2 Timing"], ok: ["good", "\u2713 Correct"] };
+const ACT = ["over", "under", "late"];   // the kinds someone has to act on
+const RESULT = { over: ["crit", "! Billed too much"], under: ["crit", "! Billed too little"], late: ["crit", "! Reported late by us"], timing: ["warn", "\u25B2 Timing"], ok: ["good", "\u2713 Correct"] };
 
 // ---------- State ----------
 let checked = false;      // has the visitor pressed "Check the bill"?
@@ -391,7 +393,7 @@ function drawTables() {
 
 function drawTiles() {
   const f = findings();
-  const act = f.filter(x => x.note.kind === "over" || x.note.kind === "under");
+  const act = f.filter(x => ACT.includes(x.note.kind));
   const tiles = checked ? [
     ["Total billed", usd(billedTotal()), "what the carrier asks for", ""],
     ["Expected premium", usd(expectedTotal()), "our enrollment at contract rates", ""],
@@ -424,16 +426,16 @@ function drawFindings() {
   $("findings-card").hidden = !checked;
   if (!checked) return;
   const all = findings();
-  const counts = { all: all.length, act: all.filter(x => x.note.kind === "over" || x.note.kind === "under").length,
+  const counts = { all: all.length, act: all.filter(x => ACT.includes(x.note.kind)).length,
     timing: all.filter(x => x.note.kind === "timing").length, ok: all.filter(x => x.note.kind === "ok").length };
-  const labels = { all: "Everything", act: "Errors to act on", timing: "Timing", ok: "Correct" };
+  const labels = { all: "Everything", act: "Lines to act on", timing: "Timing", ok: "Correct" };
   $("filters").innerHTML = `<span class="small muted">Show</span>` + Object.keys(labels).map(k => `<button type="button" data-filter="${k}" aria-pressed="${filter === k}">${labels[k]} (${counts[k]})</button>`).join("");
-  const list = all.filter(x => filter === "all" || (filter === "act" ? (x.note.kind === "over" || x.note.kind === "under") : x.note.kind === filter));
+  const list = all.filter(x => filter === "all" || (filter === "act" ? (ACT.includes(x.note.kind)) : x.note.kind === filter));
   $("findings-title").textContent = `What the check found (${list.length} of ${all.length})`;
   $("filter-note").textContent = `${PEOPLE.length - all.length} of ${PEOPLE.length} people matched exactly and are not listed. Press a name for the detail.`;
   $("rows").innerHTML = list.map(f => {
     const [tone, word] = RESULT[f.note.kind];
-    const canAsk = f.note.kind === "over" || f.note.kind === "under" || f.note.earlier;
+    const canAsk = ACT.includes(f.note.kind) || f.note.earlier;
     const st = status[f.name] || "Not started";
     return `<tr data-row="${esc(f.name)}">
       <td data-l="Employee"><button type="button" class="name" data-open="${esc(f.name)}">${esc(f.name)}</button></td>
@@ -450,7 +452,7 @@ function drawFindings() {
 // The draft a manager would review. Built from the same findings, so the numbers always agree.
 function summaryText() {
   const f = findings();
-  const over = f.filter(x => x.note.kind === "over"), under = f.filter(x => x.note.kind === "under"), timing = f.filter(x => x.note.kind === "timing");
+  const over = f.filter(x => x.note.kind === "over"), under = f.filter(x => x.note.kind === "under"), timing = f.filter(x => x.note.kind === "timing"), late = f.filter(x => x.note.kind === "late");
   const line = x => `- ${x.name}: ${x.note.found}. ${x.diff > 0 ? "+" : ""}${usd(x.diff)} on this bill.${x.note.earlier ? " Earlier months: " + usd(x.note.earlier) + "." : ""} Status: ${status[x.name] || "Not started"}.`;
   return `Carrier bill check, medical, coverage month ${MONTH}
 
@@ -465,6 +467,9 @@ ${over.map(line).join("\n")}
 
 Billed too little on this bill (${usd(sum(under.map(x => x.diff)))}):
 ${under.map(line).join("\n")}
+
+Reported late by us, credit expected on the next bill:
+${late.map(line).join("\n")}
 
 Timing, no action on this bill:
 ${timing.map(line).join("\n")}
