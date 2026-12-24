@@ -528,6 +528,22 @@ section{scroll-margin-top:16px}
       tools: ['Excel', 'ADP Workforce Now', 'EDI 834'],
       scope: 'Benefits-side preparation, processing and audit work. My manager and director approved and sent the final filings.'
     },
+    oe: {
+      demos: [['First paycheck check', '/first-paycheck-check/']],
+      scan: [['Start to finish','Annual open enrollment'],['300+','People per session'],['Rollout','Online enrollment portal']],
+      title: 'Open Enrollment, Start to Finish', kind: 'summary', kindLabel: 'Experience summary', status: '',
+      card: 'I ran annual open enrollment for the health and welfare plans from start to finish: the project plan and timeline, employee communications, ADP Workforce Now configuration and testing, and carrier and vendor coordination.',
+      paras: [
+        'In my most recent benefits role, open enrollment was mine to run each year for the health and welfare plans. That covered the project plan and timeline, employee communications, ADP Workforce Now configuration and testing, carrier and vendor coordination, reporting, and the issues that came up.',
+        'Through each open enrollment and the weeks after it, I held weekly calls with our ADP service representative to get enrollment data into ADP Workforce Now and out to the benefit vendors. Then I audited the results in Excel with VLOOKUP.',
+        'I also activated ADP self-service life events and the mobile benefits module, so employees without a computer could make benefit changes from a phone.',
+        'In an earlier role in county government, I planned and ran the rollout of an online open enrollment portal. I set the timeline and deadlines, loaded employee data, built the enrollment groups for union, non-union and salaried employees, and tested the portal. That year I also planned and delivered the retiree open enrollment books for each union group.',
+        'I presented open enrollment to groups of 300 or more. I also walked employees through their elections in Workday, in a live online event and in person, and held sessions on site for county departments, including road crews and the Sheriff\'s Office.'
+      ],
+      delivered: ['Open enrollment project plan and timeline', 'Employee communications', 'ADP Workforce Now configuration and testing', 'Carrier and vendor coordination', 'Post-enrollment audits', 'Online enrollment portal rollout'],
+      tools: ['ADP Workforce Now', 'Workday', 'Excel'],
+      scope: 'Health and welfare plans. Plan design, pricing, renewals and carrier selection stayed with my HR manager and director. In Workday I was an end user.'
+    },
     apm: {
       scan: [['100+','Applications in the portfolio'],['With IT security','Connection review per request'],['Licenses','Counts, renewals, costs']],
       title: 'Application Portfolio and Software Intake', kind: 'work', kindLabel: 'Workplace program', status: 'Lifecycle managed in ServiceNow',
@@ -582,7 +598,7 @@ section{scroll-margin-top:16px}
   };
   var LANES = {
     ai: { label: 'AI Enablement', intro: 'My AI work was hands-on: a 500+ prompt library with responsible-AI documentation, a learning series with 1,019 attendees in 2025, and tools I built and put in front of users. Not every problem needed AI. The Legal mailbox flow is a standard workflow, and for Legal intake routing I recommended a workflow over an agent.', order: ['learning', 'prompts', 'legal', 'mailbox'] },
-    hr: { label: 'Benefits Operations & HRIS', intro: 'Day to day, my benefits work was enrollment and life-event changes, COBRA, dependent eligibility audits, medical child support orders, eligibility file rejects, Excel audits, vendor coordination, and open-enrollment and new-hire presentations. It showed me where systems break down for employees, like data that doesn\'t match between vendors. I use that when I gather requirements, test a workflow, or write the guidance people will read.', order: ['audits', 'tracker', 'offboarding', 'apm'] },
+    hr: { label: 'Benefits Operations & HRIS', intro: 'Day to day, my benefits work was enrollment and life-event changes, COBRA, dependent eligibility audits, medical child support orders, eligibility file rejects, Excel audits, vendor coordination, and open-enrollment and new-hire presentations. It showed me where systems break down for employees, like data that doesn\'t match between vendors. I use that when I gather requirements, test a workflow, or write the guidance people will read.', order: ['oe', 'audits', 'tracker', 'offboarding'] },
     process: { label: 'Process & IT Delivery', intro: 'I look at how the work moves before I pick a tool. I helped IT teams document 29 processes in a shared library, managed the ServiceNow application portfolio, reviewed new software requests with IT security, and piloted a Copilot Studio tool for recurring content conversion. I\'m also a Lean Six Sigma Black Belt.', order: ['library', 'apm', 'legal', 'scorm'] }
   };
 
