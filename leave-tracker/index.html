@@ -446,7 +446,7 @@ const need = (dueIn) => ({ due: dueIn });
 const na = () => ({ na: true });
 let cases = [
   { name: "A. Rivera",   site: "Center 1", type: "FMLA",          step: 0, due: -3, lead: null, weeks: 0, docs: [got(10), need(12), need(60)] },
-  { name: "T. Okafor",   site: "Center 2", type: "Workers' comp", step: 2, due: -1, lead: null, both: true, weeks: 1, fmlaDue: 2, lost: 8, terms: 0, docs: [got(8), need(-1), need(3), need(9)] },
+  { name: "T. Okafor",   site: "Center 2", type: "Workers' comp", step: 2, due: -1, lead: null, both: true, weeks: 1, fmlaDue: -1, lost: 8, terms: 0, docs: [got(8), need(-1), need(3), need(9)] },
   { name: "M. Chen",     site: "Center 1", type: "FMLA",          step: 3, due: 0,  lead: 0, weeks: 3, terms: 0, docs: [got(20), got(2), need(40)], note: { text: "Certification came in complete.", by: "DL", ago: 2 } },
   { name: "D. Kowalski", site: "Center 3", type: "Workers' comp", step: 3, due: 1,  lead: 1, back: 12, lost: 16, terms: 0, fmlaNo: "not eligible, under 12 months of service", docs: [got(15), got(9), need(1)], note: { text: "Clinic says the note goes out this week.", by: "LO", ago: 1 } },
   { name: "S. Patel",    site: "Center 2", type: "FMLA",          step: 2, due: 2,  lead: 0, weeks: 1, terms: 0, docs: [got(13), need(2), need(45)], note: { text: "Employee asked for the form again. Sent today.", by: "DL", ago: 0 } },
@@ -725,7 +725,7 @@ function draw() {
     const i = cases.indexOf(c), [tone, word] = status(soonest(c));
     const picker = `<select data-lead="${i}" id="lead-${i}" aria-label="Case Lead for ${c.name}"><option value="">No Case Lead</option>` +
       TEAMS.map((t, k) => `<optgroup label="${t}">` + PEOPLE.map((p, n) => p.team === k ? `<option value="${n}" ${c.lead === n ? "selected" : ""}>${p.name}</option>` : "").join("") + `</optgroup>`).join("") + `</select>`;
-    const clock = c.both ? `<span class="small note">FMLA clock: ${c.fmlaDue !== undefined ? "notice due " + dateText(c.fmlaDue) : "designated"}, ${c.weeks} wk used</span>`
+    const clock = c.both ? `<span class="small note">FMLA clock: ${c.fmlaDue !== undefined ? (c.fmlaStage === "designation" ? "designation notice due " : "eligibility notice due ") + dateText(c.fmlaDue) + ` <button type="button" data-notice="${i}">Mark notice sent</button>` : (c.fmlaStage === "waiting" ? "waiting on the certification" : "designated")}, ${c.weeks} wk used</span>`
       : c.fmlaNo ? `<span class="small muted note">FMLA checked: ${c.fmlaNo}</span>` : "";
     const note = c.note ? `<span class="small muted note">Note ${dateText(-c.note.ago)}, ${c.note.by}: ${c.note.text}</span>` : "";
     return `<tr><td><button class="name" type="button" data-open="${i}" aria-expanded="${open === c.name}">${c.name}</button><br><span class="small muted">${c.site}</span>${newMail(c) ? `<br><span class="tag" style="margin-left:0">✉ ${newMail(c)} new</span>` : ""}</td>
@@ -808,7 +808,7 @@ function stepDone(i) {
   if (s.doc !== undefined && c.docs[s.doc].due !== undefined) { message = `Not yet. Mark "${docNames(c)[s.doc]}" received for ${c.name} first.`; before = ""; return; }
   save();
   if (c.step + 1 === STEPS[c.type].length) {                 // last step: close the case
-    if (c.both && c.fmlaDue !== undefined) { message = `${c.name} still has an FMLA deadline open. Finish that before closing.`; before = ""; return; }
+    if (c.both && (c.fmlaDue !== undefined || c.fmlaStage === "waiting")) { message = `${c.name} still has an FMLA deadline open. Finish that before closing.`; before = ""; return; }
     cases.splice(i, 1); closed.push(c.name); if (open === c.name) open = "";
     message = `Closed the case for ${c.name}. It is listed under "Closed cases".`;
     return;
@@ -851,11 +851,17 @@ document.addEventListener("click", (e) => {
     const c = cases[Math.floor(Math.random() * cases.length)];
     save(); mail.unshift({ from: c.emails[0], ago: 0 }); message = `New email from ${c.emails[0]}. ${c.name} now shows an envelope.`;
   }
+  if (b.dataset.notice !== undefined) {                      // an FMLA notice went out today
+    const c = cases[+b.dataset.notice]; save();
+    if (c.fmlaStage === "designation") { delete c.fmlaDue; c.fmlaStage = "done"; message = `Marked the FMLA designation notice sent for ${c.name}. The leave is designated.`; }
+    else if (c.docs[3] && c.docs[3].due === undefined) { c.fmlaDue = 7; c.fmlaStage = "designation"; message = `Marked the eligibility notice sent for ${c.name}. The designation notice is due next.`; }
+    else { delete c.fmlaDue; c.fmlaStage = "waiting"; message = `Marked the eligibility notice sent for ${c.name}. The designation notice comes due when the certification arrives.`; }
+  }
   if (b.dataset.doc) {                                       // a document arrived today
     const [i, n] = b.dataset.doc.split("-").map(Number);
     save(); cases[i].docs[n] = got(0);
-    if (cases[i].both && n === 3) delete cases[i].fmlaDue;   // the FMLA certification settles that clock in this demo
-    message = `Marked "${docNames(cases[i])[n]}" received for ${cases[i].name}.`;
+    if (cases[i].both && n === 3 && (cases[i].fmlaDue !== undefined || cases[i].fmlaStage === "waiting")) { cases[i].fmlaDue = 7; cases[i].fmlaStage = "designation"; }   // the certification starts the designation notice clock
+    message = `Marked "${docNames(cases[i])[n]}" received for ${cases[i].name}.` + (cases[i].fmlaStage === "designation" && n === 3 ? " The FMLA designation notice is now due." : "");
   }
   if (b.dataset.paper) {                                     // open the statement or the email preview
     const [kind, i] = b.dataset.paper.split("-");
