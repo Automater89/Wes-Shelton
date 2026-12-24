@@ -513,7 +513,7 @@ section{scroll-margin-top:16px}
       scope: 'No volume or cycle-time figures. Routing details stay private.'
     },
     audits: {
-      demos: [['Carrier bill check', '/carrier-bill-check/'], ['Eligibility file reject desk', '/reject-desk/']],
+      demos: [['Carrier bill check', '/carrier-bill-check/'], ['Eligibility file reject desk', '/reject-desk/'], ['First paycheck check', '/first-paycheck-check/']],
       scan: [['Weekly','Payroll result checks'],['Form 5500','And 1095-C, prepared'],['Carriers','Eligibility files sent']],
       title: 'Benefits Data, Compliance and Vendor Files', kind: 'summary', kindLabel: 'Experience summary', status: '',
       card: 'I ran benefits audits in Excel, prepared Form 5500 filings and ACA 1095-C reporting for final approval, processed 401(k) transactions, and sent eligibility files to carriers and monitored the transfers.',
@@ -605,7 +605,7 @@ section{scroll-margin-top:16px}
   function demoLinks(c){
     var p = el('p', 'demo-links', c.demos.length > 1 ? 'Try the related demos: ' : 'Try a related demo: ');
     c.demos.forEach(function(d, i){
-      if (i) p.appendChild(document.createTextNode(' and '));
+      if (i) p.appendChild(document.createTextNode(i === c.demos.length - 1 ? ' and ' : ', '));
       var a = el('a', null, d[0]); a.href = d[1]; p.appendChild(a);
     });
     return p;
