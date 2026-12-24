@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>First paycheck check demo | Wes Shelton</title>
+<meta name="description" content="A demo for a benefits team: the first paycheck after open enrollment, checked against what each person elected, with the differences grouped by cause. Made-up data.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Source+Serif+4:opsz,wght@8..60,600&display=swap">
+<style>
+/* Layout idea: one column. Totals on top, the exceptions in the middle, the raw lists and rules below. */
+:root {
+  color-scheme: light;   /* always the bright theme, even when the device is set to dark */
+  --page: #f4f6f8; --card: #ffffff; --ink: #18212b; --muted: #5a6673; --line: #dde3e9;
+  --accent: #1b5fa8;                       /* links, buttons, focus */
+  --benefits: #257de0; --hrbp: #f47230; --nobody: #8a949e;   /* owner colors */
+  --good: #0aac23; --warn: #fbb315; --crit: #dc3c3d;         /* status colors, always with a word */
+  --display: "Source Serif 4", Georgia, serif;
+  --body: "Atkinson Hyperlegible", Verdana, Arial, sans-serif;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--page); color: var(--ink); font: 16px/1.45 var(--body); }
+main { max-width: 1080px; margin: 0 auto; padding: 20px 16px 120px; display: grid; gap: 20px; }
+h1 { font: 600 1.9rem/1.15 var(--display); margin: 0; text-wrap: balance; }
+h2 { font: 600 1.25rem/1.2 var(--display); margin: 0 0 4px; }
+main > *, .grid2 > * { min-width: 0; }   /* lets wide tables scroll inside their card */
+p { margin: 0; }
+.muted { color: var(--muted); }
+.small { font-size: .9rem; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 16px; }
+.banner { border-left: 6px solid var(--warn); }
+.row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+.grid2 { display: grid; gap: 20px; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+
+/* Buttons and pickers */
+button, select { font: inherit; color: var(--ink); background: var(--card); border: 1px solid var(--muted); border-radius: 8px; padding: 6px 10px; cursor: pointer; }
+button:hover, select:hover { border-color: var(--accent); }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.pick button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--card); font-weight: 700; }
+.done { background: var(--accent); border-color: var(--accent); color: var(--card); font-weight: 700; white-space: nowrap; }
+
+/* Count tiles (each one is a button that filters the list) */
+.tiles { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); }
+.tile { text-align: left; padding: 14px; border-radius: 10px; border: 1px solid var(--line); border-top: 5px solid var(--nobody); }
+.tile b { display: block; font: 600 2.2rem/1 var(--display); font-variant-numeric: tabular-nums; }
+.tile[data-tone="crit"] { border-top-color: var(--crit); }
+.tile[data-tone="warn"] { border-top-color: var(--warn); }
+.tile[aria-pressed="true"] { outline: 3px solid var(--accent); }
+
+/* To-do table */
+.scroll { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; }
+th, td { text-align: left; padding: 10px 6px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-size: .85rem; color: var(--muted); font-weight: 700; }
+td.num, th.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.pill { display: inline-block; padding: 2px 9px; border-radius: 999px; border: 2px solid; font-weight: 700; font-size: .85rem; white-space: nowrap; }
+.pill.crit { border-color: var(--crit); } .pill.warn { border-color: var(--warn); } .pill.good { border-color: var(--good); } .pill.na { border-color: var(--nobody); }
+.tag { display: inline-block; font-size: .8rem; border: 1px solid var(--muted); border-radius: 6px; padding: 0 6px; margin-left: 4px; white-space: nowrap; }
+.dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; }
+
+/* Bars (plain boxes, one scale per chart) */
+.bars { display: grid; gap: 10px; margin-top: 12px; }
+.bar-row { display: grid; grid-template-columns: 118px 1fr 34px; gap: 8px; align-items: center; font-size: .9rem; }
+.track { display: flex; gap: 2px; height: 18px; position: relative; }
+.seg { height: 100%; border-radius: 0 4px 4px 0; min-width: 0; }
+.limit { position: absolute; top: -4px; bottom: -4px; border-left: 2px dashed var(--muted); }
+.legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: .9rem; margin-top: 10px; }
+.detail td { background: var(--page); }
+.detail h3, .rules h3 { font: 700 1rem/1.3 var(--body); margin: 0 0 6px; }
+.doc { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 6px 0; border-bottom: 1px solid var(--line); }
+.doc span:first-child { flex: 1 1 200px; }
+.link { border: 0; background: none; padding: 0; color: var(--accent); text-decoration: underline; }
+.note { display: block; margin-top: 4px; }
+/* The confirmation bar stays at the bottom of the screen, so it shows wherever you are on the page. */
+.say { position: fixed; left: 50%; bottom: 14px; transform: translateX(-50%); width: min(720px, calc(100vw - 24px)); z-index: 5;
+  border: 2px solid var(--accent); border-left-width: 8px; box-shadow: 0 6px 24px rgba(20, 30, 40, .25); }
+.flash { animation: flash 2.4s ease-out 1; }
+@keyframes flash { 0%, 55% { background: #fff3c4; } 100% { background: transparent; } }
+@media (prefers-reduced-motion: reduce) { .flash { animation: none; outline: 3px solid var(--warn); } }
+.try li button { margin-left: 6px; padding: 2px 10px; }
+.say[hidden] { display: none; }
+.stack select { max-width: 140px; }
+.name { border: 0; background: none; padding: 0; font-weight: 700; text-align: left; text-decoration: underline; text-decoration-color: var(--line); }
+input[type="text"] { font: inherit; color: var(--ink); background: var(--card); border: 1px solid var(--muted); border-radius: 8px; padding: 6px 10px; flex: 1 1 200px; min-width: 0; }
+/* Narrow screens: each case becomes a stacked block, so nothing sits off screen. */
+@media (max-width: 1000px) {
+  .stack thead { display: none; }
+  .stack tr { display: block; padding: 10px 0; border-bottom: 1px solid var(--line); }
+  .stack td { display: block; border: 0; padding: 3px 8px; }
+  .stack td[data-l]::before { content: attr(data-l) ": "; color: var(--muted); font-size: .85rem; }
+}
+.arr { margin-top: 16px; padding-top: 14px; border-top: 2px solid var(--line); }
+.arr label { display: grid; gap: 2px; font-size: .85rem; color: var(--muted); }
+.arr input[type="number"], .arr select { width: 130px; font: inherit; color: var(--ink); background: var(--card); border: 1px solid var(--muted); border-radius: 8px; padding: 6px 8px; }
+.check { display: flex !important; grid-auto-flow: column; gap: 6px; align-items: center; font-size: 1rem !important; color: var(--ink) !important; }
+.money { font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+.paper { max-width: 720px; }
+/* The statement and email open in a pop-up on top of the page. */
+#paper { width: min(760px, 94vw); max-height: 90vh; overflow: auto; padding: 20px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); color: var(--ink); }
+#paper::backdrop { background: rgba(20, 30, 40, .55); }
+.tabs button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--card); font-weight: 700; }
+.ready { border: 2px solid var(--accent); border-radius: 10px; padding: 12px; margin-top: 12px; }
+.caveat { border-left: 5px solid var(--warn); background: var(--card); border-radius: 0 8px 8px 0; padding: 8px 10px; margin-top: 8px; }
+.terms { display: grid; gap: 2px; font-size: .85rem; color: var(--muted); }
+.terms select, .lost input { font: inherit; color: var(--ink); background: var(--card); border: 1px solid var(--muted); border-radius: 8px; padding: 6px 8px; }
+.terms select { max-width: 100%; width: 320px; }
+.lost input { width: 80px; margin-left: 6px; }
+.paper pre { font: inherit; white-space: pre-wrap; margin: 0; }
+button:disabled { opacity: .5; cursor: not-allowed; }
+/* Printing: show only the statement, in black on white. */
+@media print {
+  body { background: #fff; color: #000; }
+  main > *:not(#paper) { display: none !important; }
+  #paper { position: static; width: auto; max-height: none; overflow: visible; border: 0; padding: 0; }
+  #paper::backdrop { display: none; }
+  #paper .no-print { display: none !important; }
+}
+.try { border-left: 5px solid var(--accent); }
+.try li { margin-top: 6px; }
+summary { cursor: pointer; }
+ol, ul { margin: 8px 0 0; padding-left: 22px; }
+li { margin: 4px 0; }
+a { color: var(--accent); }
+.tile[data-tone="good"] { border-top-color: var(--good); }
+.kv { display: grid; grid-template-columns: minmax(120px, 200px) 1fr; gap: 4px 12px; margin: 8px 0; }
+.kv dt { color: var(--muted); font-size: .9rem; } .kv dd { margin: 0; }
+#sum pre { font: inherit; white-space: pre-wrap; margin: 12px 0 0; }
+#sum { width: min(760px, 94vw); max-height: 90vh; overflow: auto; padding: 20px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); color: var(--ink); }
+#sum::backdrop { background: rgba(20, 30, 40, .55); }
+</style>
+
+</head>
+<body>
+<main>
+
+<p class="small"><a href="/">&larr; Wes Shelton, portfolio</a> &nbsp;|&nbsp; Portfolio example. Independent project, not a production system.</p>
+
+<header>
+  <h1>First paycheck check</h1>
+  <p class="muted">Open enrollment is over. Did the first paycheck of the new year take what each person elected?</p>
+  <p class="small muted" style="margin-top: 6px">Sample paycheck: Friday, January 8, 2027. Paid every two weeks, 26 paychecks a year.</p>
+</header>
+
+<section class="card banner">
+  <p><b>Demo with made-up data.</b> No real employer, employee, plan or cost. Your changes stay in your own browser and reset when the page reloads.</p>
+  <p style="margin-top: 6px"><b>Why this paycheck.</b> New elections, new rates and stopped coverage all take effect at once. A mistake caught on the first check is one correction. Left alone, it repeats on every check.</p>
+</section>
+
+<section class="card try">
+  <h2>Try these three things</h2>
+  <p class="small muted">Each one takes under a minute. Reload the page to start over.</p>
+  <ol>
+    <li><b>Three people, one cause.</b> <button type="button" class="done" data-show="C. Oyelaran">Show me</button> Three paychecks are $6.00 short. It is one rate that was not updated, so it is one fix for Payroll, not three.</li>
+    <li><b>A zero that is right.</b> <button type="button" class="done" data-show="I. Bergstrom">Show me</button> Nothing was deducted for I. Bergstrom, and nothing should have been. See why, and where the missed cost goes.</li>
+    <li><b>The yearly amount divided by the wrong number.</b> <button type="button" class="done" data-show="B. Nakamura">Show me</button> A spending account election split over 24 paychecks when there are 26.</li>
+  </ol>
+</section>
+
+<section class="row">
+  <button type="button" class="done" id="run" style="font-size: 1.1rem; padding: 10px 18px">Check the paycheck</button>
+  <button type="button" id="open-sum" disabled>Exception list for Payroll</button>
+  <span class="small muted" id="run-note">Nothing is checked yet. The elections and the payroll results are below.</span>
+</section>
+
+<section class="tiles" id="tiles" aria-label="Totals"></section>
+
+<section class="card" id="findings-card" hidden>
+  <h2 id="findings-title">What the check found</h2>
+  <div class="row pick" style="margin: 8px 0" id="filters"></div>
+  <p class="small muted" id="filter-note"></p>
+  <div class="scroll">
+    <table class="stack">
+      <thead><tr><th>Employee</th><th>What the check found</th><th>Cause</th><th class="num">This paycheck</th><th>Result</th><th>Status</th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+  </div>
+</section>
+
+<section class="card">
+  <details>
+    <summary><h2 style="display:inline">How to read the results</h2> <span class="small muted">(press to open)</span></summary>
+    <div class="scroll" style="margin-top: 10px"><table>
+      <thead><tr><th>Word</th><th>What it means</th></tr></thead>
+      <tbody>
+        <tr><td><span class="pill crit">! Took too little</span></td><td>Payroll deducted less than the election calls for. The employee owes the difference.</td></tr>
+        <tr><td><span class="pill crit">! Took too much</span></td><td>Payroll deducted more than the election calls for. The employee is owed the difference.</td></tr>
+        <tr><td><span class="pill good">&#10003; Correct</span></td><td>The amount looks wrong and is right.</td></tr>
+        <tr><td><b>Expected</b></td><td>The employee's cost per paycheck for what they elected, from the 2027 cost schedule.</td></tr>
+        <tr><td><b>Cause</b></td><td>Why it happened. Exceptions with the same cause are one fix, however many people they touch.</td></tr>
+        <tr><td><b>Status</b></td><td>Not sent, sent to Payroll, corrected on a later check, or confirmed. "Confirmed" means Benefits saw the right amount on a later paycheck.</td></tr>
+      </tbody>
+    </table></div>
+    <p class="small" style="margin-top: 10px"><b>Who fixes what.</b> Benefits finds the difference and names the cause. Payroll makes the correction. The election is never changed to match the paycheck.</p>
+  </details>
+</section>
+
+<section class="grid2">
+  <div class="card">
+    <h2>What each person elected</h2>
+    <p class="small muted">From the enrollment system, for 2027.</p>
+    <div class="scroll"><table>
+      <thead><tr><th>Employee</th><th>Elections for 2027</th></tr></thead>
+      <tbody id="elect"></tbody>
+    </table></div>
+  </div>
+  <div class="card">
+    <h2>What payroll deducted</h2>
+    <p class="small muted">From the payroll results for the January 8 paycheck.</p>
+    <div class="scroll"><table>
+      <thead><tr><th>Employee</th><th>Benefit</th><th class="num">Deducted</th></tr></thead>
+      <tbody id="pay"></tbody>
+    </table></div>
+  </div>
+</section>
+
+<section class="card">
+  <details>
+    <summary><h2 style="display:inline">2027 cost schedule</h2> <span class="small muted">(press to open)</span></summary>
+    <p class="small muted">The employee's share per paycheck. Made-up amounts.</p>
+    <div class="scroll"><table>
+      <thead><tr><th>Benefit</th><th class="num">Employee only</th><th class="num">Employee + spouse</th><th class="num">Family</th></tr></thead>
+      <tbody id="sched"></tbody>
+    </table></div>
+    <p class="small" style="margin-top: 8px">Health spending account: the yearly amount the employee elected, divided by 26 paychecks.</p>
+  </details>
+</section>
+
+<section class="card rules">
+  <details>
+    <summary><h2 style="display:inline">Rules behind the check</h2> <span class="small muted">(press to open)</span></summary>
+    <ul>
+      <li><b>The election decides.</b> A pre-tax benefit election can change mid-year only for the reasons the cafeteria plan rules allow. A payroll mistake is not one of them, so payroll is corrected to match the election. <a href="https://www.law.cornell.edu/cfr/text/26/1.125-4">26 CFR 1.125-4</a></li>
+      <li><b>Catching up a short deduction may take the employee's written agreement in Michigan.</b> State law requires written consent for paycheck deductions unless the law or a union contract allows them. How that applies to a catch-up is a question for counsel. <a href="https://www.legislature.mi.gov/Laws/MCL?objectName=mcl-408-477">MCL 408.477</a></li>
+      <li><b>Refunds and catch-ups change taxable pay.</b> That is why the correction belongs to Payroll, and why Benefits sends the amount and the cause and does not adjust the check.</li>
+      <li><b>No paycheck means no deduction, not no cost.</b> When coverage continues during an unpaid leave, the employee's share is still owed and is tracked until they return.</li>
+    </ul>
+    <p class="small muted" style="margin-top: 8px">These are plain-language summaries. Confirm with counsel, Payroll and the plan document before acting.</p>
+  </details>
+</section>
+
+<section class="card">
+  <details>
+    <summary><h2 style="display:inline">What this demo leaves out</h2> <span class="small muted">(press to open)</span></summary>
+    <ul>
+      <li><b>Retirement plan deductions.</b> This check covers health and welfare benefits only.</li>
+      <li><b>The employer's share,</b> taxes and anything else on the paycheck.</li>
+      <li><b>How Payroll corrects it.</b> Refund, catch-up or adjustment is Payroll's call.</li>
+      <li><b>Mid-year changes.</b> A life event changes the expected amount from its effective date.</li>
+      <li><b>Sign-in and saved history.</b> A real version would read the two reports as files.</li>
+    </ul>
+  </details>
+</section>
+
+<footer class="small muted">
+  <p>About this demo: designed by Wes Shelton and built with an AI coding assistant. As a benefits administrator he ran open enrollment and audited payroll results against elections in Excel after it. He did not process payroll. The plans, people and amounts are made up.</p>
+</footer>
+
+<dialog id="sum" aria-label="Exception list for Payroll">
+  <div class="row" style="justify-content: space-between">
+    <h2>Exception list for Payroll</h2>
+    <span class="row"><button type="button" id="copy-sum">Copy the text</button><button type="button" id="close-sum">Close</button></span>
+  </div>
+  <p class="small muted">A draft to send to Payroll. Grouped by cause, so one fix is listed once. Nothing is sent.</p>
+  <pre id="sum-text"></pre>
+</dialog>
+
+<section class="card say" id="say" role="status" aria-live="polite" hidden></section>
+
+</main>
+<script>
+// ---------- Sample data (all made up) ----------
+const PAYS = 26;                         // paychecks in the year
+const TIERS = ["Employee only", "Employee + spouse", "Family"];
+// Employee's share per paycheck for 2027, by benefit and tier.
+const COST = {
+  "Medical PPO":  { "Employee only": 98.50, "Employee + spouse": 215.00, "Family": 310.00 },
+  "Medical HDHP": { "Employee only": 61.00, "Employee + spouse": 140.00, "Family": 205.00 },
+  "Dental":       { "Employee only": 12.00, "Employee + spouse": 23.00,  "Family": 34.00 },
+  "Vision":       { "Employee only": 4.50,  "Employee + spouse": 8.00,   "Family": 11.00 }
+};
+
+// Each person: what they elected for 2027 and what payroll deducted on January 8.
+// elect: [benefit, tier]. fsa: yearly spending account election. paid: benefit -> dollars deducted.
+// noPay: a reason nothing should be deducted on this check.
+const PEOPLE = [
+  { name: "A. Whitfield", elect: [["Medical PPO", "Employee only"], ["Dental", "Employee only"], ["Vision", "Employee only"]], paid: { "Medical PPO": 98.50, "Dental": 12.00, "Vision": 4.50 } },
+  { name: "B. Nakamura",  elect: [["Medical PPO", "Family"], ["Dental", "Family"], ["Vision", "Family"]], fsa: 2600, paid: { "Medical PPO": 310.00, "Dental": 34.00, "Vision": 11.00, "Health spending account": 108.33 } },
+  { name: "C. Oyelaran",  elect: [["Medical HDHP", "Employee only"]], paid: { "Medical HDHP": 55.00 } },
+  { name: "D. Kowalczyk", elect: [["Medical HDHP", "Employee only"], ["Vision", "Employee only"]], paid: { "Medical HDHP": 55.00, "Vision": 4.50 } },
+  { name: "E. Sandoval",  elect: [["Medical HDHP", "Employee only"], ["Dental", "Employee only"]], paid: { "Medical HDHP": 55.00, "Dental": 12.00 } },
+  { name: "F. Iqbal",     elect: [["Medical PPO", "Employee only"], ["Dental", "Employee only"]], paid: { "Medical PPO": 98.50, "Dental": 12.00, "Vision": 4.50 } },
+  { name: "G. Thornton",  elect: [["Medical PPO", "Family"], ["Dental", "Family"]], paid: { "Medical PPO": 310.00 } },
+  { name: "H. Vasquez",   elect: [["Medical PPO", "Employee + spouse"], ["Dental", "Employee + spouse"]], paid: { "Medical PPO": 310.00, "Dental": 23.00 } },
+  { name: "I. Bergstrom", elect: [["Medical PPO", "Employee + spouse"], ["Dental", "Employee + spouse"], ["Vision", "Employee + spouse"]], paid: {}, noPay: "leave" },
+  { name: "J. Mwangi",    elect: [["Medical HDHP", "Family"], ["Dental", "Family"]], paid: {}, noPay: "waiting" },
+  { name: "K. Rossi",     elect: [["Dental", "Employee only"]], paid: { "Dental": 12.00 } },
+  { name: "L. Petrovic",  elect: [["Medical PPO", "Employee + spouse"], ["Vision", "Employee + spouse"]], paid: { "Medical PPO": 215.00, "Vision": 8.00 } },
+  { name: "N. Park",      elect: [["Medical HDHP", "Family"], ["Dental", "Family"]], fsa: 1300, paid: { "Medical HDHP": 205.00, "Dental": 34.00, "Health spending account": 50.00 } }
+];
+
+// What we know about each exception. The check works out the dollars; these notes explain why.
+// kind: under = took too little, over = took too much, ok = looks odd but is right.
+const RATE = "Rate not updated";   // three people share this cause
+const NOTES = {
+  "C. Oyelaran":  { kind: "under", cause: RATE, found: "Medical taken at last year's cost" },
+  "D. Kowalczyk": { kind: "under", cause: RATE, found: "Medical taken at last year's cost" },
+  "E. Sandoval":  { kind: "under", cause: RATE, found: "Medical taken at last year's cost" },
+  "B. Nakamura":  { kind: "over", cause: "Divided by 24, not 26", found: "Spending account taking too much each check",
+    why: "The employee elected $2,600 for the year. Over 26 paychecks that is $100.00. Payroll took $108.33, which is $2,600 divided by 24. At that pace the year would take $2,816.58, more than was elected.",
+    next: "Ask Payroll to set the per-check amount to $100.00 and decide how to handle the $8.33 already over." },
+  "F. Iqbal":     { kind: "over", cause: "Deduction did not stop", found: "Vision still deducted after it was dropped",
+    why: "F. Iqbal dropped vision for 2027. The 2026 deduction kept running, so $4.50 came out for coverage that ended December 31.",
+    next: "Ask Payroll to end the vision deduction and correct the $4.50 already taken." },
+  "G. Thornton":  { kind: "under", cause: "Deduction did not start", found: "New dental election has no deduction",
+    why: "G. Thornton added family dental for 2027. Coverage is active with the carrier, and payroll has no dental deduction set up.",
+    next: "Ask Payroll to start the $34.00 deduction. A catch-up for the missed $34.00 may need the employee's written agreement first." },
+  "H. Vasquez":   { kind: "over", cause: "Tier did not change", found: "Medical still at the Family cost",
+    why: "H. Vasquez moved from Family to Employee + spouse for 2027. Payroll is still taking the Family amount, $310.00, where $215.00 is due.",
+    next: "Ask Payroll to change the medical deduction to $215.00 and correct the $95.00 already over." },
+  "I. Bergstrom": { kind: "ok", cause: "No paycheck issued", found: "Nothing deducted, on unpaid leave",
+    why: "I. Bergstrom is on an approved unpaid leave and got no paycheck, so there was nothing to deduct from. Coverage continues during the leave.",
+    next: "Nothing for Payroll. The employee's share for this pay period is still owed and goes on the leave record to settle at return." },
+  "J. Mwangi":    { kind: "ok", cause: "Coverage has not started", found: "Nothing deducted, still in the waiting period",
+    why: "J. Mwangi was hired December 14. Coverage starts February 1, so no deduction is due until the first February paycheck.",
+    next: "Nothing now. Check the first February paycheck for the first deduction." }
+};
+const RATE_NOTE = {
+  why: "The 2027 cost for Medical HDHP, Employee only is $61.00. Payroll took $55.00, the 2026 cost. Every person on that plan and tier is short by the same $6.00, which points to one line in the payroll rate table.",
+  next: "Ask Payroll to update the one rate. A catch-up for each person's missed $6.00 may need their written agreement first."
+};
+const STATUSES = ["Not sent", "Sent to Payroll", "Corrected on a later check", "Confirmed"];
+const RESULT = { under: ["crit", "! Took too little"], over: ["crit", "! Took too much"], ok: ["good", "\u2713 Correct"] };
+
+// ---------- State ----------
+let checked = false;      // has the visitor pressed "Check the paycheck"?
+let filter = "all";       // which results to show
+let open = null;          // name of the finding that is expanded
+let message = "";         // text in the bar at the bottom
+const status = {};        // status per employee
+
+// ---------- The check ----------
+const usd = n => (n < 0 ? "-$" : "$") + Math.abs(n).toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+const cents = n => Math.round(n * 100) / 100;
+const sum = list => cents(list.reduce((t, n) => t + n, 0));
+
+// Every deduction line for one person: what the election calls for and what payroll took.
+function linesFor(p) {
+  const out = p.elect.map(([benefit, tier]) => ({ benefit, tier, expected: COST[benefit][tier] }));
+  if (p.fsa) out.push({ benefit: "Health spending account", tier: usd(p.fsa) + " a year", expected: cents(p.fsa / PAYS) });
+  // A deduction payroll took for something the person did not elect.
+  Object.keys(p.paid).forEach(b => { if (!out.some(l => l.benefit === b)) out.push({ benefit: b, tier: "Not elected", expected: 0 }); });
+  return out.map(l => {
+    const due = p.noPay ? 0 : l.expected;            // on leave or waiting: nothing is due on this check
+    const deducted = p.paid[l.benefit] || 0;
+    return { ...l, due, deducted, diff: cents(deducted - due) };
+  });
+}
+// One finding per person who has a note. People without a note matched on every line.
+function findings() {
+  return PEOPLE.filter(p => NOTES[p.name]).map(p => {
+    const lines = linesFor(p), note = NOTES[p.name];
+    return { name: p.name, lines, note, diff: sum(lines.map(l => l.diff)), noPay: p.noPay };
+  });
+}
+const allLines = () => PEOPLE.flatMap(linesFor);
+
+// ---------- Drawing ----------
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const signed = n => n === 0 ? "$0.00" : (n > 0 ? "+" : "") + usd(n);
+
+function drawTables() {
+  $("elect").innerHTML = PEOPLE.map(p => `<tr><td>${esc(p.name)}</td><td class="small">${p.elect.map(e => esc(e[0] + ", " + e[1])).join("<br>")}${p.fsa ? "<br>Health spending account, " + usd(p.fsa) + " a year" : ""}</td></tr>`).join("");
+  $("pay").innerHTML = PEOPLE.map(p => {
+    const keys = Object.keys(p.paid);
+    if (!keys.length) return `<tr><td>${esc(p.name)}</td><td class="muted">No benefit deductions</td><td class="num money">$0.00</td></tr>`;
+    return keys.map((b, i) => `<tr><td>${i ? "" : esc(p.name)}</td><td>${esc(b)}</td><td class="num money">${usd(p.paid[b])}</td></tr>`).join("");
+  }).join("");
+  $("sched").innerHTML = Object.entries(COST).map(([b, t]) => `<tr><td>${esc(b)}</td>${TIERS.map(x => `<td class="num money">${usd(t[x])}</td>`).join("")}</tr>`).join("");
+}
+
+function drawTiles() {
+  const f = findings(), lines = allLines();
+  const act = f.filter(x => x.note.kind !== "ok");
+  const causes = new Set(act.map(x => x.note.cause)).size;
+  const under = sum(act.filter(x => x.diff < 0).map(x => x.diff)), over = sum(act.filter(x => x.diff > 0).map(x => x.diff));
+  const tiles = checked ? [
+    ["Deduction lines checked", lines.length, `for ${PEOPLE.length} people`, ""],
+    ["Lines that matched", lines.filter(l => l.diff === 0).length, "nothing to do", "good"],
+    ["People to send to Payroll", act.length, `${causes} causes, so ${causes} fixes`, "crit"],
+    ["Taken too little", usd(-under), "on this paycheck", "warn"],
+    ["Taken too much", usd(over), "on this paycheck", "warn"]
+  ] : [
+    ["Deduction lines checked", "?", "press Check the paycheck", ""],
+    ["Lines that matched", "?", "", ""], ["People to send to Payroll", "?", "", ""], ["Taken too little", "?", "", ""], ["Taken too much", "?", "", ""]
+  ];
+  $("tiles").innerHTML = tiles.map(([label, big, sub, tone]) => `<div class="tile card" data-tone="${tone}"><b>${big}</b>${label}<span class="small muted" style="display:block">${sub}</span></div>`).join("");
+}
+
+function detail(f) {
+  const n = f.note.cause === RATE ? { ...f.note, ...RATE_NOTE } : f.note;
+  const same = findings().filter(x => x.note.cause === f.note.cause).map(x => x.name);
+  const year = f.note.kind === "ok" ? "" : `<dt>If nobody caught it</dt><dd>${usd(Math.abs(cents(f.diff * PAYS)))} ${f.diff < 0 ? "short" : "over"} by the end of the year, across ${PAYS} paychecks.</dd>`;
+  return `<tr class="detail"><td colspan="6">
+    <div class="scroll"><table>
+      <thead><tr><th>Benefit</th><th>Elected</th><th class="num">Expected</th><th class="num">Deducted</th><th class="num">Difference</th></tr></thead>
+      <tbody>${f.lines.map(l => `<tr><td>${esc(l.benefit)}</td><td>${esc(l.tier)}</td><td class="num money">${usd(l.expected)}</td><td class="num money">${usd(l.deducted)}</td><td class="num money">${l.diff ? "<b>" + signed(l.diff) + "</b>" : (f.noPay ? "None due" : "$0.00")}</td></tr>`).join("")}</tbody>
+    </table></div>
+    <dl class="kv">
+      <dt>Why</dt><dd>${esc(n.why)}</dd>
+      <dt>Next step</dt><dd>${esc(n.next)}</dd>
+      ${same.length > 1 ? `<dt>Same cause</dt><dd>${esc(same.join(", "))}. One fix covers all ${same.length}.</dd>` : ""}
+      ${year}
+    </dl>
+  </td></tr>`;
+}
+
+function drawFindings() {
+  $("findings-card").hidden = !checked;
+  if (!checked) return;
+  const all = findings();
+  const counts = { all: all.length, act: all.filter(x => x.note.kind !== "ok").length, ok: all.filter(x => x.note.kind === "ok").length };
+  const labels = { all: "Everything", act: "Send to Payroll", ok: "Correct" };
+  $("filters").innerHTML = `<span class="small muted">Show</span>` + Object.keys(labels).map(k => `<button type="button" data-filter="${k}" aria-pressed="${filter === k}">${labels[k]} (${counts[k]})</button>`).join("");
+  const list = all.filter(x => filter === "all" || (filter === "ok") === (x.note.kind === "ok"));
+  $("findings-title").textContent = `What the check found (${list.length} of ${all.length})`;
+  $("filter-note").textContent = `${PEOPLE.length - all.length} of ${PEOPLE.length} people matched on every line and are not listed. Press a name for the detail.`;
+  $("rows").innerHTML = list.map(f => {
+    const [tone, word] = RESULT[f.note.kind];
+    const st = status[f.name] || "Not sent";
+    return `<tr data-row="${esc(f.name)}">
+      <td data-l="Employee"><button type="button" class="name" data-open="${esc(f.name)}">${esc(f.name)}</button></td>
+      <td data-l="Found">${esc(f.note.found)}</td>
+      <td data-l="Cause">${esc(f.note.cause)}</td>
+      <td data-l="This paycheck" class="num money">${signed(f.diff)}</td>
+      <td data-l="Result"><span class="pill ${tone}">${word}</span></td>
+      <td data-l="Status">${f.note.kind === "ok" ? `<span class="muted">Nothing to send</span>` : `<select data-status="${esc(f.name)}" aria-label="Status for ${esc(f.name)}">${STATUSES.map(s => `<option${s === st ? " selected" : ""}>${s}</option>`).join("")}</select>`}</td>
+    </tr>` + (open === f.name ? detail(f) : "");
+  }).join("");
+}
+
+// The draft for Payroll, grouped by cause so one fix is listed once.
+function summaryText() {
+  const act = findings().filter(x => x.note.kind !== "ok"), ok = findings().filter(x => x.note.kind === "ok");
+  const causes = [...new Set(act.map(x => x.note.cause))];
+  const blocks = causes.map((c, i) => {
+    const group = act.filter(x => x.note.cause === c);
+    const n = c === RATE ? RATE_NOTE : group[0].note;
+    return `${i + 1}. ${c} (${group.length} ${group.length === 1 ? "person" : "people"})\n` +
+      group.map(x => `   - ${x.name}: ${signed(x.diff)} on this check`).join("\n") + `\n   ${n.next}`;
+  });
+  return `First paycheck check, benefits deductions, paycheck dated January 8, 2027
+
+${allLines().length} deduction lines checked for ${PEOPLE.length} people. ${act.length} people need a correction, from ${causes.length} causes.
+
+${blocks.join("\n\n")}
+
+No action for Payroll:
+${ok.map(x => `- ${x.name}: ${x.note.found.toLowerCase()}.`).join("\n")}
+
+The elections are right as entered. Please correct payroll to match them, and tell Benefits which paycheck carries each fix so we can confirm it.`;
+}
+
+function draw() {
+  drawTiles(); drawFindings();
+  $("open-sum").disabled = !checked;
+  $("run").textContent = checked ? "Paycheck checked" : "Check the paycheck";
+  $("run-note").textContent = checked ? `Checked ${allLines().length} deduction lines for ${PEOPLE.length} people.` : "Nothing is checked yet. The elections and the payroll results are below.";
+  const say = $("say");
+  say.hidden = !message;
+  say.innerHTML = message ? `<div class="row" style="justify-content: space-between"><span>${esc(message)}</span><button type="button" id="say-close">Close</button></div>` : "";
+}
+
+// "Show me": run the check if needed, then bring one finding into view and flash it.
+function showCase(name) {
+  checked = true; filter = "all"; open = name; message = ""; draw();
+  const row = document.querySelector(`[data-row="${name}"]`);
+  if (row) { row.scrollIntoView({ behavior: "smooth", block: "start" }); row.classList.add("flash"); }
+}
+
+// ---------- Clicks ----------
+document.addEventListener("click", e => {
+  const b = e.target.closest("button");
+  if (!b) return;
+  if (b.id === "run") { checked = true; message = "The check ran. Press a name to see why each one was flagged."; draw(); return; }
+  if (b.dataset.show) { showCase(b.dataset.show); return; }
+  if (b.dataset.filter) { filter = b.dataset.filter; open = null; draw(); return; }
+  if (b.dataset.open) { open = open === b.dataset.open ? null : b.dataset.open; draw(); return; }
+  if (b.id === "say-close") { message = ""; draw(); return; }
+  if (b.id === "open-sum") { $("sum-text").textContent = summaryText(); $("sum").showModal(); return; }
+  if (b.id === "close-sum") { $("sum").close(); return; }
+  if (b.id === "copy-sum") {
+    const text = $("sum-text").textContent;
+    (navigator.clipboard ? navigator.clipboard.writeText(text) : Promise.reject()).then(
+      () => { b.textContent = "Copied"; }, () => { b.textContent = "Select the text and copy it"; });
+    return;
+  }
+});
+document.addEventListener("change", e => {
+  const name = e.target.dataset.status;
+  if (!name) return;
+  status[name] = e.target.value;
+  message = e.target.value === "Confirmed" ? `${name}: confirmed. The right amount showed on a later paycheck.` : `${name}: status set to ${e.target.value.toLowerCase()}.`;
+  draw();
+});
+$("sum").addEventListener("click", e => { if (e.target === $("sum")) $("sum").close(); });
+
+drawTables(); draw();
+</script>
+<script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "d2f810a6ed604443b11c89c6cbe3b333"}'></script>
+</body>
+</html>
