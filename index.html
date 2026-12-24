@@ -77,7 +77,16 @@ section{scroll-margin-top:16px}
 .demo-small{font-size:15px;color:var(--muted-2)}
 .demo-shot{display:block;min-height:0;border:1px solid var(--line-2);border-radius:12px;overflow:hidden;background:var(--surface)}
 .demo-shot img{display:block;width:100%;height:auto}
-@media (max-width:900px){.demo .wrap{grid-template-columns:1fr;gap:28px}.demo{padding:40px 0}}
+.demo .demo-more{display:block;margin-top:44px}
+.demo-lead{font-weight:700;max-width:none!important}
+.demo-cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px}
+.demo-card{display:block;border:1px solid var(--line-2);border-radius:12px;overflow:hidden;background:var(--surface);color:inherit;text-decoration:none}
+.demo-card:hover{border-color:var(--teal-dark)}
+.demo-card img{display:block;width:100%;height:auto;border-bottom:1px solid var(--line-2)}
+.demo-card-body{display:block;padding:16px 18px;font-size:16px}
+.demo-card-body b{display:block;font-size:19px;margin-bottom:4px}
+.demo-go{display:block;margin-top:10px;font-weight:700;color:var(--teal-dark);text-decoration:underline}
+@media (max-width:900px){.demo .wrap{grid-template-columns:1fr;gap:28px}.demo{padding:40px 0}.demo-cards{grid-template-columns:1fr}.demo .demo-more{margin-top:32px}}
 .band{background:var(--surface);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
 .section{padding:88px 0}
 .section h2{font-size:clamp(28px,3.2vw,40px)}
@@ -210,7 +219,7 @@ section{scroll-margin-top:16px}
     <a class="brand" href="#top">Wes Shelton</a>
     <nav class="nav" aria-label="Main">
       <a href="#work">Selected Work</a>
-      <a href="/leave-tracker/">Live Demo</a>
+      <a href="#demos">Live Demos</a>
       <a href="#experience">Experience</a>
       <a href="#how">How I Work</a>
       <a href="#contact">Contact</a>
@@ -250,16 +259,29 @@ section{scroll-margin-top:16px}
   </div>
 </section>
 
-<section class="demo" aria-labelledby="demo-h">
+<section class="demo" id="demos" aria-labelledby="demo-h">
   <div class="wrap">
     <div>
-      <p class="demo-kicker">LIVE DEMO &middot; PORTFOLIO EXAMPLE</p>
+      <p class="demo-kicker">BENEFITS OPERATIONS WORKBENCH &middot; LIVE DEMOS</p>
       <h2 id="demo-h">Try the shared leave tracker</h2>
       <p>One list for FMLA, workers' comp, disability and accommodation cases. Every case has a named lead, a next step and a due date, and it shows which documents are still missing.</p>
       <p class="demo-small">Made-up data, so press anything. I designed it and directed the build with an AI coding assistant.</p>
       <a class="btn btn-primary" href="/leave-tracker/">Open the demo</a>
     </div>
     <a class="demo-shot" href="/leave-tracker/"><img src="leave-tracker/preview.jpg" alt="The leave tracker demo: four count tiles above a to-do list of sample cases with due dates, status and a lead for each." width="1650" height="1050" loading="lazy"></a>
+  </div>
+  <div class="wrap demo-more">
+    <p class="demo-lead">Two more problems from benefits administration, rebuilt as demos you can try.</p>
+    <div class="demo-cards">
+      <a class="demo-card" href="/carrier-bill-check/">
+        <img src="carrier-bill-check/preview.jpg" alt="The carrier bill check demo: totals for billed and expected premium above a list of bill lines marked as errors, timing or correct." width="1200" height="760" loading="lazy">
+        <span class="demo-card-body"><b>Carrier bill check</b>One month's carrier bill checked against who is enrolled. It separates real billing errors from timing differences that fix themselves.<span class="demo-go">Open the demo</span></span>
+      </a>
+      <a class="demo-card" href="/reject-desk/">
+        <img src="reject-desk/preview.jpg" alt="The eligibility file reject desk demo: one rejected record open, comparing what the employee elected, what the file sent and what the carrier has." width="1200" height="760" loading="lazy">
+        <span class="demo-card-body"><b>Eligibility file reject desk</b>A carrier's error report on an enrollment file. Each reject asks one question: where does the fix belong?<span class="demo-go">Open the demo</span></span>
+      </a>
+    </div>
   </div>
 </section>
 <section id="work" class="band section" aria-labelledby="work-h">

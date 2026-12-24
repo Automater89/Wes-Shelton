@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Eligibility file reject desk demo | Wes Shelton</title>
+<meta name="description" content="A demo reject desk for a benefits team: a carrier's error report on an 834 enrollment file, with each reject sorted by where the fix belongs. Made-up data.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Source+Serif+4:opsz,wght@8..60,600&display=swap">
+<style>
+/* Layout idea: one column. The file's journey on top, the work list in the middle, rules below. */
+:root {
+  color-scheme: light;   /* always the bright theme, even when the device is set to dark */
+  --page: #f4f6f8; --card: #ffffff; --ink: #18212b; --muted: #5a6673; --line: #dde3e9;
+  --accent: #1b5fa8;                       /* links, buttons, focus */
+  --benefits: #257de0; --hrbp: #f47230; --nobody: #8a949e;   /* owner colors */
+  --good: #0aac23; --warn: #fbb315; --crit: #dc3c3d;         /* status colors, always with a word */
+  --display: "Source Serif 4", Georgia, serif;
+  --body: "Atkinson Hyperlegible", Verdana, Arial, sans-serif;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--page); color: var(--ink); font: 16px/1.45 var(--body); }
+main { max-width: 1080px; margin: 0 auto; padding: 20px 16px 120px; display: grid; gap: 20px; }
+h1 { font: 600 1.9rem/1.15 var(--display); margin: 0; text-wrap: balance; }
+h2 { font: 600 1.25rem/1.2 var(--display); margin: 0 0 4px; }
+main > *, .grid2 > * { min-width: 0; }   /* lets wide tables scroll inside their card */
+p { margin: 0; }
+.muted { color: var(--muted); }
+.small { font-size: .9rem; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 16px; }
+.banner { border-left: 6px solid var(--warn); }
+.row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+.grid2 { display: grid; gap: 20px; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+
+/* Buttons and pickers */
+button, select { font: inherit; color: var(--ink); background: var(--card); border: 1px solid var(--muted); border-radius: 8px; padding: 6px 10px; cursor: pointer; }
+button:hover, select:hover { border-color: var(--accent); }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.pick button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--card); font-weight: 700; }
+.done { background: var(--accent); border-color: var(--accent); color: var(--card); font-weight: 700; white-space: nowrap; }
+
+/* Count tiles (each one is a button that filters the list) */
+.tiles { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); }
+.tile { text-align: left; padding: 14px; border-radius: 10px; border: 1px solid var(--line); border-top: 5px solid var(--nobody); }
+.tile b { display: block; font: 600 2.2rem/1 var(--display); font-variant-numeric: tabular-nums; }
+.tile[data-tone="crit"] { border-top-color: var(--crit); }
+.tile[data-tone="warn"] { border-top-color: var(--warn); }
+.tile[aria-pressed="true"] { outline: 3px solid var(--accent); }
+
+/* To-do table */
+.scroll { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; }
+th, td { text-align: left; padding: 10px 6px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-size: .85rem; color: var(--muted); font-weight: 700; }
+td.num, th.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.pill { display: inline-block; padding: 2px 9px; border-radius: 999px; border: 2px solid; font-weight: 700; font-size: .85rem; white-space: nowrap; }
+.pill.crit { border-color: var(--crit); } .pill.warn { border-color: var(--warn); } .pill.good { border-color: var(--good); } .pill.na { border-color: var(--nobody); }
+.tag { display: inline-block; font-size: .8rem; border: 1px solid var(--muted); border-radius: 6px; padding: 0 6px; margin-left: 4px; white-space: nowrap; }
+.dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; }
+
+/* Bars (plain boxes, one scale per chart) */
+.bars { display: grid; gap: 10px; margin-top: 12px; }
+.bar-row { display: grid; grid-template-columns: 118px 1fr 34px; gap: 8px; align-items: center; font-size: .9rem; }
+.track { display: flex; gap: 2px; height: 18px; position: relative; }
+.seg { height: 100%; border-radius: 0 4px 4px 0; min-width: 0; }
+.limit { position: absolute; top: -4px; bottom: -4px; border-left: 2px dashed var(--muted); }
+.legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: .9rem; margin-top: 10px; }
+.detail td { background: var(--page); }
+.detail h3, .rules h3 { font: 700 1rem/1.3 var(--body); margin: 0 0 6px; }
+.doc { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 6px 0; border-bottom: 1px solid var(--line); }
+.doc span:first-child { flex: 1 1 200px; }
+.link { border: 0; background: none; padding: 0; color: var(--accent); text-decoration: underline; }
+.note { display: block; margin-top: 4px; }
+/* The confirmation bar stays at the bottom of the screen, so it shows wherever you are on the page. */
+.say { position: fixed; left: 50%; bottom: 14px; transform: translateX(-50%); width: min(720px, calc(100vw - 24px)); z-index: 5;
+  border: 2px solid var(--accent); border-left-width: 8px; box-shadow: 0 6px 24px rgba(20, 30, 40, .25); }
+.flash { animation: flash 2.4s ease-out 1; }
+@keyframes flash { 0%, 55% { background: #fff3c4; } 100% { background: transparent; } }
+@media (prefers-reduced-motion: reduce) { .flash { animation: none; outline: 3px solid var(--warn); } }
+.try li button { margin-left: 6px; padding: 2px 10px; }
+.say[hidden] { display: none; }
+.stack select { max-width: 140px; }
+.name { border: 0; background: none; padding: 0; font-weight: 700; text-align: left; text-decoration: underline; text-decoration-color: var(--line); }
+input[type="text"] { font: inherit; color: var(--ink); background: var(--card); border: 1px solid var(--muted); border-radius: 8px; padding: 6px 10px; flex: 1 1 200px; min-width: 0; }
+/* Narrow screens: each case becomes a stacked block, so nothing sits off screen. */
+@media (max-width: 1000px) {
+  .stack thead { display: none; }
+  .stack tr { display: block; padding: 10px 0; border-bottom: 1px solid var(--line); }
+  .stack td { display: block; border: 0; padding: 3px 8px; }
+  .stack td[data-l]::before { content: attr(data-l) ": "; color: var(--muted); font-size: .85rem; }
+}
+.arr { margin-top: 16px; padding-top: 14px; border-top: 2px solid var(--line); }
+.arr label { display: grid; gap: 2px; font-size: .85rem; color: var(--muted); }
+.arr input[type="number"], .arr select { width: 130px; font: inherit; color: var(--ink); background: var(--card); border: 1px solid var(--muted); border-radius: 8px; padding: 6px 8px; }
+.check { display: flex !important; grid-auto-flow: column; gap: 6px; align-items: center; font-size: 1rem !important; color: var(--ink) !important; }
+.money { font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+.paper { max-width: 720px; }
+/* The statement and email open in a pop-up on top of the page. */
+#paper { width: min(760px, 94vw); max-height: 90vh; overflow: auto; padding: 20px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); color: var(--ink); }
+#paper::backdrop { background: rgba(20, 30, 40, .55); }
+.tabs button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--card); font-weight: 700; }
+.ready { border: 2px solid var(--accent); border-radius: 10px; padding: 12px; margin-top: 12px; }
+.caveat { border-left: 5px solid var(--warn); background: var(--card); border-radius: 0 8px 8px 0; padding: 8px 10px; margin-top: 8px; }
+.terms { display: grid; gap: 2px; font-size: .85rem; color: var(--muted); }
+.terms select, .lost input { font: inherit; color: var(--ink); background: var(--card); border: 1px solid var(--muted); border-radius: 8px; padding: 6px 8px; }
+.terms select { max-width: 100%; width: 320px; }
+.lost input { width: 80px; margin-left: 6px; }
+.paper pre { font: inherit; white-space: pre-wrap; margin: 0; }
+button:disabled { opacity: .5; cursor: not-allowed; }
+/* Printing: show only the statement, in black on white. */
+@media print {
+  body { background: #fff; color: #000; }
+  main > *:not(#paper) { display: none !important; }
+  #paper { position: static; width: auto; max-height: none; overflow: visible; border: 0; padding: 0; }
+  #paper::backdrop { display: none; }
+  #paper .no-print { display: none !important; }
+}
+.try { border-left: 5px solid var(--accent); }
+.try li { margin-top: 6px; }
+summary { cursor: pointer; }
+ol, ul { margin: 8px 0 0; padding-left: 22px; }
+li { margin: 4px 0; }
+a { color: var(--accent); }
+.tile[data-tone="good"] { border-top-color: var(--good); }
+.steps { display: grid; gap: 8px; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); margin-top: 10px; padding: 0; }
+.steps li { list-style: none; margin: 0; border: 1px solid var(--line); border-top: 4px solid var(--good); border-radius: 8px; padding: 8px 10px; }
+.steps li.now { border-top-color: var(--crit); } .steps li.next { border-top-color: var(--nobody); }
+.steps b { display: block; }
+.file { font: .9rem/1.6 ui-monospace, Consolas, monospace; background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 10px; overflow-x: auto; white-space: pre; margin: 0; }
+.file mark { background: #ffd9d9; outline: 2px solid var(--crit); padding: 0 2px; border-radius: 3px; }
+.file .gap { color: var(--muted); font-family: var(--body); white-space: normal; }
+.route { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
+.answer { border-left: 5px solid var(--good); background: var(--card); border-radius: 0 8px 8px 0; padding: 8px 10px; margin-top: 8px; }
+.answer.no { border-left-color: var(--crit); }
+</style>
+
+</head>
+<body>
+<main>
+
+<p class="small"><a href="/">&larr; Wes Shelton, portfolio</a> &nbsp;|&nbsp; Portfolio example. Independent project, not a production system.</p>
+
+<header>
+  <h1>Eligibility file reject desk</h1>
+  <p class="muted">The carrier sent back an error report on our enrollment file. Each line needs one decision: where does the fix belong?</p>
+  <p class="small muted" style="margin-top: 6px">Sample day: Tuesday, December 22, 2026. New plan year coverage starts January 1, 2027.</p>
+</header>
+
+<section class="card banner">
+  <p><b>Demo with made-up data.</b> No real employer, employee, carrier or plan. The member IDs are invented. Your changes stay in your own browser and reset when the page reloads.</p>
+  <p style="margin-top: 6px"><b>What the file is.</b> Every two weeks our enrollment system sends the carrier a file of adds, changes and terminations. It is called an 834 file. The carrier loads what it can and reports back what it could not.</p>
+</section>
+
+<section class="card try">
+  <h2>Try these three things</h2>
+  <p class="small muted">Each one takes under a minute. Reload the page to start over.</p>
+  <ol>
+    <li><b>A reject you should not fix in the enrollment record.</b> <button type="button" class="done" data-show="T. Banerjee">Show me</button> The carrier does not know the plan code. Pick where the fix belongs, then try the wrong answer too.</li>
+    <li><b>One family member rejected, the rest loaded.</b> <button type="button" class="done" data-show="Child of R. Alvarez">Show me</button> Only the child failed. The employee and spouse are covered.</li>
+    <li><b>A warning is not a reject.</b> <button type="button" class="done" data-show="S. Cho">Show me</button> The carrier loaded S. Cho and filled in a default. Nobody is without coverage.</li>
+  </ol>
+</section>
+
+<section class="card">
+  <h2>Where this file stands</h2>
+  <p class="small muted">Sent is not loaded. A file passes three gates, and only the last one tells you who is enrolled.</p>
+  <ol class="steps">
+    <li><b>Dec 17</b>Cutoff. Changes entered by this day made the file.</li>
+    <li><b>Dec 18</b>File sent. 42 member records.</li>
+    <li><b>Dec 18</b>Format accepted. The carrier could read the file.</li>
+    <li class="now"><b>Dec 21</b>Error report back. 4 records not loaded, 2 warnings.</li>
+    <li class="next"><b>Dec 30 to Jan 4</b>Next file: cutoff Dec 30, sent Dec 31, loaded by Jan 4.</li>
+  </ol>
+  <p class="small" style="margin-top: 10px">The next file loads <b>after</b> coverage starts on January 1. Anyone who must show as covered on January 1 cannot wait for it.</p>
+</section>
+
+<section class="tiles" id="tiles" aria-label="Counts"></section>
+
+<section class="card">
+  <h2 id="list-title">Work list</h2>
+  <div class="row pick" style="margin: 8px 0" id="filters"></div>
+  <p class="small muted">Press a name to open it. Each one asks you where the fix belongs.</p>
+  <div class="scroll">
+    <table class="stack">
+      <thead><tr><th>Person</th><th>What the carrier said, in plain words</th><th>Result</th><th>Coverage at risk</th><th>Fix belongs with</th><th>Status</th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+  </div>
+</section>
+
+<section class="card">
+  <details>
+    <summary><h2 style="display:inline">How to read this page</h2> <span class="small muted">(press to open)</span></summary>
+    <div class="scroll" style="margin-top: 10px"><table>
+      <thead><tr><th>Word</th><th>What it means</th></tr></thead>
+      <tbody>
+        <tr><td><span class="pill crit">! Not loaded</span></td><td>The carrier refused this record. Its system does not show the change.</td></tr>
+        <tr><td><span class="pill warn">&#9650; Warning</span></td><td>The carrier loaded the record and changed or ignored one detail.</td></tr>
+        <tr><td><span class="pill na">&#9675; Not on the file</span></td><td>We expected this person and the file never carried them. The error report cannot show it. Only a check against our own list can.</td></tr>
+        <tr><td><b>Enrollment record</b></td><td>Our own system holds a wrong or missing value. Fix it there and the next file carries the fix.</td></tr>
+        <tr><td><b>File owner</b></td><td>The record is right and the file translated it wrong, such as a plan code table. The person who maintains the file fixes it. Benefits does not edit the file.</td></tr>
+        <tr><td><b>Carrier</b></td><td>Our record and the file are right. The carrier's setup is behind.</td></tr>
+        <tr><td><b>Manual update</b></td><td>A phone call or portal entry so the carrier shows coverage now. It stays open until a later file confirms it, or the next file can undo it.</td></tr>
+      </tbody>
+    </table></div>
+    <h3 style="font: 700 1rem/1.3 var(--body); margin: 14px 0 4px">Reading the file lines</h3>
+    <div class="scroll"><table>
+      <thead><tr><th>Line starts with</th><th>What it holds</th></tr></thead>
+      <tbody>
+        <tr><td><code>INS</code></td><td>One person. Y = the employee, N = a dependent. 021 = add, 024 = terminate, 001 = change.</td></tr>
+        <tr><td><code>REF*0F</code></td><td>The employee's member ID. <code>REF*1L</code> is the group number.</td></tr>
+        <tr><td><code>NM1</code> and <code>DMG</code></td><td>Name, then date of birth and gender.</td></tr>
+        <tr><td><code>HD</code></td><td>The coverage: line of coverage, plan code and tier (FAM = family, EMP = employee only).</td></tr>
+        <tr><td><code>DTP*348</code></td><td>The day coverage begins. <code>DTP*349</code> is the day it ends.</td></tr>
+      </tbody>
+    </table></div>
+  </details>
+</section>
+
+<section class="card rules">
+  <details>
+    <summary><h2 style="display:inline">Rules behind the desk</h2> <span class="small muted">(press to open)</span></summary>
+    <ul>
+      <li><b>The file follows a national standard,</b> the ASC X12N 834, version 005010X220A1. Each carrier adds its own rules in a companion guide. The carrier's guide decides what gets rejected.</li>
+      <li><b>"Format accepted" is not "enrolled."</b> A carrier first checks that the file can be read, then runs its own business checks and reports those separately. One carrier's guide describes both levels. <a href="https://www.anthembluecross.com/content/dam/digital/docs/anthembluecross/provider/commercial/general/EDI_CA_00017.pdf">Anthem 834 companion guide</a></li>
+      <li><b>A warning can still load.</b> One carrier's guide says a member with an invalid primary care provider number appears on an error report and gets a default assigned. <a href="https://www.summacare.com/-/media/project/summacare/website/document-library/edi-and-hipaa/hipaa-summacare-834-5010-companion-guide.pdf">SummaCare 834 companion guide</a></li>
+      <li><b>How far back a carrier takes a late add or termination is its own rule.</b> The same guide uses 60 days from the file date. This demo borrows that number. Yours may differ.</li>
+      <li><b>Never change a valid election to clear a reject.</b> An election can change mid-year only for the reasons the cafeteria plan rules allow. <a href="https://www.law.cornell.edu/cfr/text/26/1.125-4">26 CFR 1.125-4</a></li>
+    </ul>
+    <p class="small muted" style="margin-top: 8px">The two guides are examples of how carriers work, not rules for every carrier. Confirm with your carrier's guide and the plan document.</p>
+  </details>
+</section>
+
+<section class="card">
+  <details>
+    <summary><h2 style="display:inline">What this demo leaves out</h2> <span class="small muted">(press to open)</span></summary>
+    <ul>
+      <li><b>Building or mapping the file.</b> This is the desk that works the carrier's report. The file itself belongs to whoever maintains it.</li>
+      <li><b>Full files.</b> This is a changes-only file. On a full file, a person left off can be terminated by the carrier.</li>
+      <li><b>The whole file being refused.</b> A file that cannot be read fails at the format gate and nobody loads.</li>
+      <li><b>More than one carrier.</b> Each has its own report layout and its own rules.</li>
+      <li><b>Sign-in and saved history.</b> A real version would read the carrier's report as a file.</li>
+    </ul>
+  </details>
+</section>
+
+<footer class="small muted">
+  <p>About this demo: designed by Wes Shelton and built with an AI coding assistant. He worked eligibility file rejects and read these files as a benefits administrator. He did not build or map them. The carrier rules shown are made up, modeled on the public guides linked above.</p>
+</footer>
+
+<section class="card say" id="say" role="status" aria-live="polite" hidden></section>
+
+</main>
+<script>
+// ---------- Sample data (all made up) ----------
+// The four places a fix can belong.
+const ROUTES = ["Enrollment record", "File owner", "Carrier", "No fix needed"];
+const RESULT = { block: ["crit", "! Not loaded"], warn: ["warn", "\u25B2 Warning"], gap: ["na", "\u25CB Not on the file"] };
+const STATUSES = ["Open", "Fixed at the source", "On the next file", "Confirmed by carrier"];
+
+// Each case: what the carrier said, the three-way compare, the file lines, and the right route.
+// In "lines", the part between [[ and ]] is the problem field and gets marked.
+const CASES = [
+  { name: "T. Banerjee", kind: "block", urgent: true,
+    said: "Plan code not recognized",
+    risk: "Yes. Starts Jan 1, before the next file loads",
+    compare: [["Plan", "PPO Plus 2027, Family", "PPO27B", "Knows PPO27, not PPO27B"], ["Coverage begins", "January 1, 2027", "January 1, 2027", "No record"]],
+    lines: ["INS*Y*18*021*28*A***FT~", "REF*0F*000552140~", "REF*1L*G20417~", "NM1*IL*1*BANERJEE*T~", "DMG*D8*19880912*F~", "HD*021**HLT*[[PPO27B]]*FAM~", "DTP*348*D8*20270101~"],
+    route: "File owner",
+    why: "The election is right. The table that turns our plan name into the carrier's plan code has the wrong code for the new 2027 plan. Everyone who picked this plan will fail the same way.",
+    wrong: { "Enrollment record": "The election is valid. Changing it to clear a reject would change what the employee chose.", "Carrier": "The carrier's code matches the contract. Our file sent a code that does not exist.", "No fix needed": "The record did not load. T. Banerjee would show no coverage on January 1." },
+    next: "Send the file owner the plan name, the code sent and the code the carrier expects. Ask who else elected this plan.",
+    manual: "Ask the carrier to add T. Banerjee by hand today, so coverage shows on January 1." },
+  { name: "Child of R. Alvarez", kind: "block", urgent: true,
+    said: "Dependent has no date of birth",
+    risk: "Yes, for the child only. R. Alvarez and spouse loaded",
+    compare: [["Child's date of birth", "Blank in our record", "Blank", "Required"], ["Family tier", "Family", "FAM", "Shows employee + spouse"]],
+    lines: ["INS*N*19*021**A~", "REF*0F*000498713~", "REF*1L*G20417~", "NM1*IL*1*ALVAREZ*M~", "DMG*D8*[[        ]]*M~", "HD*021**HLT*PPO27*FAM~", "DTP*348*D8*20270101~"],
+    route: "Enrollment record",
+    why: "The birth date was never entered in our system, so the file had nothing to send. The file did its job.",
+    wrong: { "File owner": "The file sent exactly what our record holds. The record is what is missing a value.", "Carrier": "The carrier is right to need a birth date.", "No fix needed": "The child did not load. Only the child: the rest of the family is covered." },
+    next: "Get the birth date from R. Alvarez, enter it, and check it is on the December 31 file.",
+    manual: "Ask the carrier to add the child by hand if care is needed before January 4." },
+  { name: "M. Dlamini", kind: "block", urgent: false,
+    said: "Member not found. Termination not processed",
+    risk: "No. The risk is cost: the carrier still shows active coverage",
+    compare: [["Member ID", "000418827", "000418827", "000481827"], ["Coverage ends", "December 31, 2026", "December 31, 2026", "Still active"]],
+    lines: ["INS*Y*18*024**A***TE~", "REF*0F*[[000418827]]~", "REF*1L*G20417~", "NM1*IL*1*DLAMINI*M~", "HD*024**HLT*PPO26*EMP~", "DTP*349*D8*20261231~"],
+    route: "Enrollment record",
+    why: "Two digits of the member ID are swapped in our record. The carrier could not match the termination to anyone, so it did nothing.",
+    wrong: { "File owner": "The file sent the ID our record holds. The record has the typo.", "Carrier": "The carrier's ID matches the ID card. Ours is the one that is off.", "No fix needed": "The termination did not happen. M. Dlamini stays active and stays on the bill." },
+    next: "Correct the ID in our record and confirm the termination is on the December 31 file. Watch the next bill for a charge that should not be there." },
+  { name: "N. Haddad", kind: "block", urgent: true,
+    said: "Group number not active for this date",
+    risk: "Yes. Starts Jan 1, before the next file loads",
+    compare: [["Group number", "G20418 (new division)", "G20418", "G20418 not set up for 2027"], ["Coverage begins", "January 1, 2027", "January 1, 2027", "No record"]],
+    lines: ["INS*Y*18*021*28*A***FT~", "REF*0F*000560032~", "REF*1L*[[G20418]]~", "NM1*IL*1*HADDAD*N~", "DMG*D8*19791103*M~", "HD*021**HLT*PPO27*EMP~", "DTP*348*D8*20270101~"],
+    route: "Carrier",
+    why: "The renewal added a new division, and the group number in our record matches the contract. The carrier has not finished setting it up.",
+    wrong: { "Enrollment record": "Our record matches the contract. Moving N. Haddad to another group to get a load would put the charge in the wrong place.", "File owner": "The file sent the right group number.", "No fix needed": "The record did not load. N. Haddad would show no coverage on January 1." },
+    next: "Ask the carrier's account manager when the new group will be active, and to reprocess the record once it is.",
+    manual: "Ask the carrier to confirm coverage in writing for January 1 while the setup finishes." },
+  { name: "S. Cho", kind: "warn", urgent: false,
+    said: "Primary care provider number not valid. Default assigned",
+    risk: "No. Loaded and covered",
+    compare: [["Primary care provider", "Provider 4471902", "4471902", "Not in network list. Default assigned"], ["Coverage begins", "January 1, 2027", "January 1, 2027", "January 1, 2027"]],
+    lines: ["INS*Y*18*021*28*A***FT~", "REF*0F*000557218~", "NM1*IL*1*CHO*S~", "HD*021**HLT*HMO27*EMP~", "DTP*348*D8*20270101~", "NM1*P3*1******SV*[[4471902]]*25~"],
+    route: "No fix needed",
+    why: "S. Cho is enrolled. The carrier picked a default provider and will send a letter. The file and our record need no change.",
+    wrong: { "Enrollment record": "Nothing in the enrollment is wrong. The provider choice is between the employee and the carrier.", "File owner": "The file sent what the employee entered.", "Carrier": "The carrier already handled it by assigning a default." },
+    next: "Let S. Cho know a default provider was assigned and how to choose another with the carrier." },
+  { name: "L. Fofana", kind: "warn", urgent: false,
+    said: "Add received for a member who is already active. No change made",
+    risk: "No. Already covered",
+    compare: [["Plan", "PPO Plus 2027, Employee only", "PPO27", "PPO27, active"], ["Coverage begins", "January 1, 2027", "January 1, 2027", "January 1, 2027"]],
+    lines: ["INS*Y*18*[[021]]*28*A***FT~", "REF*0F*000431190~", "NM1*IL*1*FOFANA*L~", "HD*021**HLT*PPO27*EMP~", "DTP*348*D8*20270101~"],
+    route: "No fix needed",
+    why: "L. Fofana was added by hand on December 10 after a call. The file then sent the same add. The carrier kept what it had, which is right.",
+    wrong: { "Enrollment record": "The record is right and matches the carrier.", "File owner": "The file sent a true add. It only arrived second.", "Carrier": "The carrier did the right thing by not adding the member twice." },
+    next: "Close the December 10 manual update. This file confirmed it." },
+  { name: "P. Greco", kind: "gap", urgent: true,
+    said: "Nothing. The carrier never received this person",
+    risk: "Possibly. Starts Jan 1, on the next file",
+    compare: [["Enrolled on", "December 19", "Not sent. Cutoff was December 17", "No record"], ["Coverage begins", "January 1, 2027", "Not sent", "No record"]],
+    lines: null,
+    route: "No fix needed",
+    why: "P. Greco enrolled two days after the cutoff. Nothing is broken. The December 31 file will carry the add, and this carrier takes adds up to 60 days back.",
+    wrong: { "Enrollment record": "The record is complete. It was entered after the cutoff.", "File owner": "The file ran on schedule and was right to leave this out.", "Carrier": "The carrier cannot load what it was never sent." },
+    next: "Confirm P. Greco is on the December 31 file.",
+    manual: "Ask the carrier to add P. Greco by hand only if care is needed before January 4." }
+];
+
+// ---------- State ----------
+let filter = "all";      // which results to show
+let open = null;         // name of the open case
+let message = "";        // text in the bar at the bottom
+const picked = {};       // the route the visitor chose, per case
+const status = {};       // work status per case
+const manual = {};       // true once a manual carrier update is logged
+
+// ---------- Drawing ----------
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const solved = c => picked[c.name] === c.route;
+
+function drawTiles() {
+  const blocks = CASES.filter(c => c.kind === "block").length, warns = CASES.filter(c => c.kind === "warn").length;
+  const right = CASES.filter(solved).length;
+  const tiles = [
+    ["Records sent", 42, "on the December 18 file", ""],
+    ["Loaded", 42 - blocks, `${warns} of them with a warning`, "good"],
+    ["Not loaded", blocks, "the carrier does not show these", "crit"],
+    ["Not on the file", CASES.filter(c => c.kind === "gap").length, "found against our own list", "warn"],
+    ["Sent to the right place", `${right} of ${CASES.length}`, "your decisions so far", right === CASES.length ? "good" : ""]
+  ];
+  $("tiles").innerHTML = tiles.map(([label, big, sub, tone]) => `<div class="tile card" data-tone="${tone}"><b>${big}</b>${label}<span class="small muted" style="display:block">${sub}</span></div>`).join("");
+}
+
+// The file lines for one case, with the problem field marked.
+function fileLines(c) {
+  if (!c.lines) return `<div class="file"><span class="gap">There are no lines to show. This person was never on the file, so the carrier's report says nothing about them. The gap only shows when the file is checked against our own enrollment list.</span></div>`;
+  return `<pre class="file">${c.lines.map(l => esc(l).replace("[[", "<mark>").replace("]]", "</mark>")).join("\n")}</pre>`;
+}
+
+function detail(c) {
+  const pick = picked[c.name];
+  const answer = !pick ? "" : solved(c)
+    ? `<div class="answer"><b>\u2713 Right: ${esc(c.route)}.</b> ${esc(c.why)}<br><b>Next step:</b> ${esc(c.next)}</div>`
+    : `<div class="answer no"><b>Not ${esc(pick)}.</b> ${esc(c.wrong[pick])} Try another.</div>`;
+  const man = !c.manual || !solved(c) ? "" : `<div class="ready"><b>Cannot wait for the next file?</b> ${esc(c.manual)}
+      <div class="row" style="margin-top: 8px"><button type="button" data-manual="${esc(c.name)}" ${manual[c.name] ? "disabled" : ""}>${manual[c.name] ? "Manual update logged" : "Log a manual update with the carrier"}</button>
+      ${manual[c.name] ? `<span class="small">It stays open until the January 4 load confirms it.</span>` : ""}</div></div>`;
+  return `<tr class="detail"><td colspan="6"><div class="grid2">
+    <div>
+      <h3>Compare the three records</h3>
+      <div class="scroll"><table>
+        <thead><tr><th></th><th>Employee elected</th><th>Our file sent</th><th>Carrier has</th></tr></thead>
+        <tbody>${c.compare.map(r => `<tr><td class="muted small">${esc(r[0])}</td><td>${esc(r[1])}</td><td>${esc(r[2])}</td><td>${esc(r[3])}</td></tr>`).join("")}</tbody>
+      </table></div>
+      <h3 style="margin-top: 12px">Where does the fix belong?</h3>
+      <div class="route pick">${ROUTES.map(r => `<button type="button" data-route="${esc(r)}" data-for="${esc(c.name)}" aria-pressed="${pick === r}">${r}</button>`).join("")}</div>
+      ${answer}${man}
+    </div>
+    <div>
+      <h3>The lines our file sent</h3>
+      ${fileLines(c)}
+      <p class="small muted" style="margin-top: 6px">The marked field is what the carrier's message points to. "How to read this page" below explains each line.</p>
+    </div>
+  </div></td></tr>`;
+}
+
+function draw() {
+  drawTiles();
+  const counts = { all: CASES.length, block: CASES.filter(c => c.kind === "block").length, warn: CASES.filter(c => c.kind === "warn").length, gap: CASES.filter(c => c.kind === "gap").length };
+  const labels = { all: "Everything", block: "Not loaded", warn: "Warnings", gap: "Not on the file" };
+  $("filters").innerHTML = `<span class="small muted">Show</span>` + Object.keys(labels).map(k => `<button type="button" data-filter="${k}" aria-pressed="${filter === k}">${labels[k]} (${counts[k]})</button>`).join("");
+  const list = CASES.filter(c => filter === "all" || c.kind === filter);
+  $("list-title").textContent = `Work list (${list.length} of ${CASES.length})`;
+  $("rows").innerHTML = list.map(c => {
+    const [tone, word] = RESULT[c.kind];
+    const st = status[c.name] || "Open";
+    return `<tr data-row="${esc(c.name)}">
+      <td data-l="Person"><button type="button" class="name" data-open="${esc(c.name)}">${esc(c.name)}</button>${manual[c.name] ? `<span class="tag">Manual update open</span>` : ""}</td>
+      <td data-l="Carrier said">${esc(c.said)}</td>
+      <td data-l="Result"><span class="pill ${tone}">${word}</span></td>
+      <td data-l="Coverage at risk">${esc(c.risk)}</td>
+      <td data-l="Fix belongs with">${solved(c) ? `<b>${esc(c.route)}</b>` : `<span class="muted">Not decided</span>`}</td>
+      <td data-l="Status"><select data-status="${esc(c.name)}" aria-label="Status for ${esc(c.name)}" ${solved(c) ? "" : "disabled"}>${STATUSES.map(s => `<option${s === st ? " selected" : ""}>${s}</option>`).join("")}</select></td>
+    </tr>` + (open === c.name ? detail(c) : "");
+  }).join("");
+  const say = $("say");
+  say.hidden = !message;
+  say.innerHTML = message ? `<div class="row" style="justify-content: space-between"><span>${esc(message)}</span><button type="button" id="say-close">Close</button></div>` : "";
+}
+
+// "Show me": open one case, bring it into view and flash it.
+function showCase(name) {
+  filter = "all"; open = name; message = ""; draw();
+  const row = document.querySelector(`[data-row="${name}"]`);
+  if (row) { row.scrollIntoView({ behavior: "smooth", block: "start" }); row.classList.add("flash"); }
+}
+
+// ---------- Clicks ----------
+document.addEventListener("click", e => {
+  const b = e.target.closest("button");
+  if (!b) return;
+  if (b.dataset.show) { showCase(b.dataset.show); return; }
+  if (b.dataset.filter) { filter = b.dataset.filter; open = null; draw(); return; }
+  if (b.dataset.open) { open = open === b.dataset.open ? null : b.dataset.open; draw(); return; }
+  if (b.id === "say-close") { message = ""; draw(); return; }
+  if (b.dataset.route) {
+    const c = CASES.find(x => x.name === b.dataset.for);
+    picked[c.name] = b.dataset.route;
+    message = solved(c) ? `${c.name}: sent to ${c.route === "No fix needed" ? "nobody. No fix needed" : "the " + c.route.toLowerCase()}.` : `${c.name}: not the ${b.dataset.route.toLowerCase()}. Read why, then try another.`;
+    draw(); return;
+  }
+  if (b.dataset.manual) { manual[b.dataset.manual] = true; message = `${b.dataset.manual}: manual update logged. It stays open until a file confirms it.`; draw(); return; }
+});
+document.addEventListener("change", e => {
+  const name = e.target.dataset.status;
+  if (!name) return;
+  // A manual update cannot be closed by hand: only a later file confirms it.
+  if (e.target.value === "Confirmed by carrier" && manual[name]) {
+    message = `${name}: cannot confirm yet. The manual update stays open until the January 4 load shows the record.`;
+    draw(); return;
+  }
+  status[name] = e.target.value;
+  message = `${name}: status set to ${e.target.value.toLowerCase()}.`;
+  draw();
+});
+
+draw();
+</script>
+<script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "d2f810a6ed604443b11c89c6cbe3b333"}'></script>
+</body>
+</html>
