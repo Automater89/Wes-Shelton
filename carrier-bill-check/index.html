@@ -340,7 +340,7 @@ const NOTES = {
     next: "Nothing. Send the termination so February is not billed.", who: "Nobody" },
   "K. Sato": { kind: "ok", found: "Two adjustment lines for December",
     why: "We asked last month to change December from Employee + child(ren) to Family. The carrier took back $1,150 and billed $1,850. The two lines net to the $700 we expected.",
-    next: "Nothing. Mark last month's request as posted.", who: "Nobody" },
+    next: "Nothing to request. This is last month's tier change arriving as two lines.", who: "Nobody" },
   "L. Dubois": { kind: "over", found: "Billed twice",
     why: "The same member, tier and month appear on two lines.",
     next: "Ask the carrier to remove the second line and credit it.", who: "Benefits, then the carrier" },
@@ -460,7 +460,7 @@ Total billed: ${usd(billedTotal())}
 Expected premium: ${usd(expectedTotal())}
 Difference: ${usd(billedTotal() - expectedTotal())}
 
-Recommendation: pay as billed. Credits and charges below are pending with the carrier.
+Recommendation: pay as billed. Each line below shows where it stands with the carrier.
 
 Billed too much on this bill (${usd(sum(over.map(x => x.diff)))}):
 ${over.map(line).join("\n")}
@@ -520,6 +520,10 @@ document.addEventListener("click", e => {
 document.addEventListener("change", e => {
   const name = e.target.dataset.status;
   if (!name) return;
+  // A credit is requested, then approved, then posted. Moving back is always allowed.
+  const was = status[name] || "Not started", from = STATUSES.indexOf(was), to = STATUSES.indexOf(e.target.value);
+  const fine = to <= from || (e.target.value === "Denied" ? from >= 1 : to === from + 1);
+  if (!fine) { message = `Not yet. ${name} is "${was}". A credit is requested first, then approved, then posted.`; draw(); return; }
   status[name] = e.target.value;
   message = e.target.value === "Posted" ? `${name}: marked posted. The credit or charge showed on a later bill.` : `${name}: status set to ${e.target.value.toLowerCase()}.`;
   draw();

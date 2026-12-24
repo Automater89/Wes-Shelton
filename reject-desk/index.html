@@ -443,6 +443,10 @@ document.addEventListener("change", e => {
     message = `${name}: cannot confirm yet. The manual update stays open until the January 4 load shows the record.`;
     draw(); return;
   }
+  // Fixed at the source, then on the next file, then confirmed. Moving back is always allowed.
+  const was = status[name] || "Open", from = STATUSES.indexOf(was), to = STATUSES.indexOf(e.target.value);
+  const noFix = CASES.find(c => c.name === name).route === "No fix needed";
+  if (to > from + 1 && !noFix) { message = `Not yet. ${name} is "${was}". A record is fixed at the source, then goes on the next file, and only then can the carrier confirm it.`; draw(); return; }
   status[name] = e.target.value;
   message = `${name}: status set to ${e.target.value.toLowerCase()}.`;
   draw();
