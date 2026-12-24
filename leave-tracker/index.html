@@ -808,6 +808,9 @@ function stepDone(i) {
   if (s.doc !== undefined && c.docs[s.doc].due !== undefined) { message = `Not yet. Mark "${docNames(c)[s.doc]}" received for ${c.name} first.`; before = ""; return; }
   save();
   if (c.step + 1 === STEPS[c.type].length) {                 // last step: close the case
+    const missing = docNames(c).filter((n, k) => c.docs[k] && c.docs[k].due !== undefined);
+    if (missing.length) { open = c.name; message = `Not yet. ${c.name} cannot close: "${missing[0]}" is still needed. Mark it received first.`; before = ""; return; }
+    if (c.arrears && owed(c.arrears) > 0 && !approved(c.arrears)) { open = c.name; message = `Not yet. ${c.name} cannot close: ${usd(owed(c.arrears))} in missed premiums has no signed-off repayment plan. Tick both sign-offs first.`; before = ""; return; }
     if (c.both && (c.fmlaDue !== undefined || c.fmlaStage === "waiting")) { message = `${c.name} still has an FMLA deadline open. Finish that before closing.`; before = ""; return; }
     cases.splice(i, 1); closed.push(c.name); if (open === c.name) open = "";
     message = `Closed the case for ${c.name}. It is listed under "Closed cases".`;
@@ -898,9 +901,14 @@ document.addEventListener("change", (e) => {
   }
   if (e.target.dataset.lost !== undefined) {                 // days off work changed on a workers' comp case
     const c = cases[+e.target.dataset.lost];
-    save(); c.lost = Math.max(0, Math.floor(Number(e.target.value) || 0));
+    save(); const wasLost = c.lost; c.lost = Math.max(0, Math.floor(Number(e.target.value) || 0));
     if (c.lost > 7 && c.docs[1].na) { c.docs[1] = need(0); message = `${c.name} has been off work more than 7 days. Form WC-100 is now needed, due today.`; }
-    else if (c.lost <= 7 && c.docs[1].due !== undefined) { c.docs[1] = na(); message = `${c.name} has been off work 7 days or less. Form WC-100 is not needed so far.`; }
+    else if (c.lost <= 7 && c.docs[1].due !== undefined) {
+      const was = c.docs[1].due < 0 ? `was overdue ${-c.docs[1].due} day${c.docs[1].due === -1 ? "" : "s"}` : "was still needed";
+      c.docs[1] = na();
+      c.note = { text: `Days off changed from ${wasLost} to ${c.lost}. Form WC-100 ${was} and is now marked not needed.`, by: initials(c), ago: 0 };
+      message = `${c.name} has been off work 7 days or less. Form WC-100 is not needed so far. A note on the case records the change.`;
+    }
     else message = `Updated days off work for ${c.name}.`;
     draw(); return;
   }

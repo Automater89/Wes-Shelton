@@ -382,11 +382,12 @@ function drawTiles() {
   const f = findings(), lines = allLines();
   const act = f.filter(x => x.note.kind !== "ok");
   const causes = new Set(act.map(x => x.note.cause)).size;
+  const confirmed = act.filter(x => status[x.name] === "Confirmed").length;   // fixes Benefits has seen on a later paycheck
   const under = sum(act.filter(x => x.diff < 0).map(x => x.diff)), over = sum(act.filter(x => x.diff > 0).map(x => x.diff));
   const tiles = checked ? [
     ["Deduction lines checked", lines.length, `for ${PEOPLE.length} people`, ""],
     ["Lines that matched", lines.filter(l => l.diff === 0).length, "nothing to do", "good"],
-    ["People to send to Payroll", act.length, `${causes} causes, so ${causes} fixes`, "crit"],
+    ["People to send to Payroll", act.length - confirmed, confirmed ? `${confirmed} of ${act.length} confirmed on a later paycheck` : `${causes} causes, so ${causes} fixes`, act.length === confirmed ? "good" : "crit"],
     ["Taken too little", usd(-under), "on this paycheck", "warn"],
     ["Taken too much", usd(over), "on this paycheck", "warn"]
   ] : [
@@ -446,7 +447,7 @@ function summaryText() {
     const group = act.filter(x => x.note.cause === c);
     const n = c === RATE ? RATE_NOTE : group[0].note;
     return `${i + 1}. ${c} (${group.length} ${group.length === 1 ? "person" : "people"})\n` +
-      group.map(x => `   - ${x.name}: ${signed(x.diff)} on this check`).join("\n") + `\n   ${n.next}`;
+      group.map(x => `   - ${x.name}: ${signed(x.diff)} on this check${status[x.name] === "Confirmed" ? " (confirmed fixed on a later paycheck)" : ""}`).join("\n") + `\n   ${n.next}`;
   });
   return `First paycheck check, benefits deductions, paycheck dated January 8, 2027
 
