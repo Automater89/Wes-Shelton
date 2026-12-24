@@ -1,0 +1,528 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Carrier bill check demo | Wes Shelton</title>
+<meta name="description" content="A demo carrier bill check for a benefits team: one month's list bill checked against the enrollment list at contract rates, with real errors separated from timing differences. Made-up data.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Source+Serif+4:opsz,wght@8..60,600&display=swap">
+<style>
+/* Layout idea: one column. Totals on top, the findings in the middle, the raw bill and rules below. */
+:root {
+  color-scheme: light;   /* always the bright theme, even when the device is set to dark */
+  --page: #f4f6f8; --card: #ffffff; --ink: #18212b; --muted: #5a6673; --line: #dde3e9;
+  --accent: #1b5fa8;                       /* links, buttons, focus */
+  --benefits: #257de0; --hrbp: #f47230; --nobody: #8a949e;   /* owner colors */
+  --good: #0aac23; --warn: #fbb315; --crit: #dc3c3d;         /* status colors, always with a word */
+  --display: "Source Serif 4", Georgia, serif;
+  --body: "Atkinson Hyperlegible", Verdana, Arial, sans-serif;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--page); color: var(--ink); font: 16px/1.45 var(--body); }
+main { max-width: 1080px; margin: 0 auto; padding: 20px 16px 120px; display: grid; gap: 20px; }
+h1 { font: 600 1.9rem/1.15 var(--display); margin: 0; text-wrap: balance; }
+h2 { font: 600 1.25rem/1.2 var(--display); margin: 0 0 4px; }
+main > *, .grid2 > * { min-width: 0; }   /* lets wide tables scroll inside their card */
+p { margin: 0; }
+.muted { color: var(--muted); }
+.small { font-size: .9rem; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 16px; }
+.banner { border-left: 6px solid var(--warn); }
+.row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+.grid2 { display: grid; gap: 20px; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+
+/* Buttons and pickers */
+button, select { font: inherit; color: var(--ink); background: var(--card); border: 1px solid var(--muted); border-radius: 8px; padding: 6px 10px; cursor: pointer; }
+button:hover, select:hover { border-color: var(--accent); }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.pick button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--card); font-weight: 700; }
+.done { background: var(--accent); border-color: var(--accent); color: var(--card); font-weight: 700; white-space: nowrap; }
+
+/* Count tiles (each one is a button that filters the list) */
+.tiles { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); }
+.tile { text-align: left; padding: 14px; border-radius: 10px; border: 1px solid var(--line); border-top: 5px solid var(--nobody); }
+.tile b { display: block; font: 600 2.2rem/1 var(--display); font-variant-numeric: tabular-nums; }
+.tile[data-tone="crit"] { border-top-color: var(--crit); }
+.tile[data-tone="warn"] { border-top-color: var(--warn); }
+.tile[aria-pressed="true"] { outline: 3px solid var(--accent); }
+
+/* To-do table */
+.scroll { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; }
+th, td { text-align: left; padding: 10px 6px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-size: .85rem; color: var(--muted); font-weight: 700; }
+td.num, th.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.pill { display: inline-block; padding: 2px 9px; border-radius: 999px; border: 2px solid; font-weight: 700; font-size: .85rem; white-space: nowrap; }
+.pill.crit { border-color: var(--crit); } .pill.warn { border-color: var(--warn); } .pill.good { border-color: var(--good); } .pill.na { border-color: var(--nobody); }
+.tag { display: inline-block; font-size: .8rem; border: 1px solid var(--muted); border-radius: 6px; padding: 0 6px; margin-left: 4px; white-space: nowrap; }
+.dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; }
+
+/* Bars (plain boxes, one scale per chart) */
+.bars { display: grid; gap: 10px; margin-top: 12px; }
+.bar-row { display: grid; grid-template-columns: 118px 1fr 34px; gap: 8px; align-items: center; font-size: .9rem; }
+.track { display: flex; gap: 2px; height: 18px; position: relative; }
+.seg { height: 100%; border-radius: 0 4px 4px 0; min-width: 0; }
+.limit { position: absolute; top: -4px; bottom: -4px; border-left: 2px dashed var(--muted); }
+.legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: .9rem; margin-top: 10px; }
+.detail td { background: var(--page); }
+.detail h3, .rules h3 { font: 700 1rem/1.3 var(--body); margin: 0 0 6px; }
+.doc { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 6px 0; border-bottom: 1px solid var(--line); }
+.doc span:first-child { flex: 1 1 200px; }
+.link { border: 0; background: none; padding: 0; color: var(--accent); text-decoration: underline; }
+.note { display: block; margin-top: 4px; }
+/* The confirmation bar stays at the bottom of the screen, so it shows wherever you are on the page. */
+.say { position: fixed; left: 50%; bottom: 14px; transform: translateX(-50%); width: min(720px, calc(100vw - 24px)); z-index: 5;
+  border: 2px solid var(--accent); border-left-width: 8px; box-shadow: 0 6px 24px rgba(20, 30, 40, .25); }
+.flash { animation: flash 2.4s ease-out 1; }
+@keyframes flash { 0%, 55% { background: #fff3c4; } 100% { background: transparent; } }
+@media (prefers-reduced-motion: reduce) { .flash { animation: none; outline: 3px solid var(--warn); } }
+.try li button { margin-left: 6px; padding: 2px 10px; }
+.say[hidden] { display: none; }
+.stack select { max-width: 140px; }
+.name { border: 0; background: none; padding: 0; font-weight: 700; text-align: left; text-decoration: underline; text-decoration-color: var(--line); }
+input[type="text"] { font: inherit; color: var(--ink); background: var(--card); border: 1px solid var(--muted); border-radius: 8px; padding: 6px 10px; flex: 1 1 200px; min-width: 0; }
+/* Narrow screens: each case becomes a stacked block, so nothing sits off screen. */
+@media (max-width: 1000px) {
+  .stack thead { display: none; }
+  .stack tr { display: block; padding: 10px 0; border-bottom: 1px solid var(--line); }
+  .stack td { display: block; border: 0; padding: 3px 8px; }
+  .stack td[data-l]::before { content: attr(data-l) ": "; color: var(--muted); font-size: .85rem; }
+}
+.arr { margin-top: 16px; padding-top: 14px; border-top: 2px solid var(--line); }
+.arr label { display: grid; gap: 2px; font-size: .85rem; color: var(--muted); }
+.arr input[type="number"], .arr select { width: 130px; font: inherit; color: var(--ink); background: var(--card); border: 1px solid var(--muted); border-radius: 8px; padding: 6px 8px; }
+.check { display: flex !important; grid-auto-flow: column; gap: 6px; align-items: center; font-size: 1rem !important; color: var(--ink) !important; }
+.money { font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+.paper { max-width: 720px; }
+/* The statement and email open in a pop-up on top of the page. */
+#paper { width: min(760px, 94vw); max-height: 90vh; overflow: auto; padding: 20px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); color: var(--ink); }
+#paper::backdrop { background: rgba(20, 30, 40, .55); }
+.tabs button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--card); font-weight: 700; }
+.ready { border: 2px solid var(--accent); border-radius: 10px; padding: 12px; margin-top: 12px; }
+.caveat { border-left: 5px solid var(--warn); background: var(--card); border-radius: 0 8px 8px 0; padding: 8px 10px; margin-top: 8px; }
+.terms { display: grid; gap: 2px; font-size: .85rem; color: var(--muted); }
+.terms select, .lost input { font: inherit; color: var(--ink); background: var(--card); border: 1px solid var(--muted); border-radius: 8px; padding: 6px 8px; }
+.terms select { max-width: 100%; width: 320px; }
+.lost input { width: 80px; margin-left: 6px; }
+.paper pre { font: inherit; white-space: pre-wrap; margin: 0; }
+button:disabled { opacity: .5; cursor: not-allowed; }
+/* Printing: show only the statement, in black on white. */
+@media print {
+  body { background: #fff; color: #000; }
+  main > *:not(#paper) { display: none !important; }
+  #paper { position: static; width: auto; max-height: none; overflow: visible; border: 0; padding: 0; }
+  #paper::backdrop { display: none; }
+  #paper .no-print { display: none !important; }
+}
+.try { border-left: 5px solid var(--accent); }
+.try li { margin-top: 6px; }
+summary { cursor: pointer; }
+ol, ul { margin: 8px 0 0; padding-left: 22px; }
+li { margin: 4px 0; }
+a { color: var(--accent); }
+.tile[data-tone="good"] { border-top-color: var(--good); }
+.kv { display: grid; grid-template-columns: minmax(120px, 200px) 1fr; gap: 4px 12px; margin: 8px 0; }
+.kv dt { color: var(--muted); font-size: .9rem; } .kv dd { margin: 0; }
+.checks li { list-style: none; margin-left: -22px; }
+#sum pre { font: inherit; white-space: pre-wrap; margin: 12px 0 0; }
+#sum { width: min(760px, 94vw); max-height: 90vh; overflow: auto; padding: 20px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); color: var(--ink); }
+#sum::backdrop { background: rgba(20, 30, 40, .55); }
+</style>
+
+</head>
+<body>
+<main>
+
+<p class="small"><a href="/">&larr; Wes Shelton, portfolio</a> &nbsp;|&nbsp; Portfolio example. Independent project, not a production system.</p>
+
+<header>
+  <h1>Carrier bill check</h1>
+  <p class="muted">One month's medical bill from the carrier, checked line by line against who is enrolled and the contract rates.</p>
+  <p class="small muted" style="margin-top: 6px">Sample bill: coverage month January 2027. Bill created December 15, 2026. Changes the carrier received by December 10 are on it.</p>
+</header>
+
+<section class="card banner">
+  <p><b>Demo with made-up data.</b> No real employer, employee, carrier or plan. Your changes stay in your own browser and reset when the page reloads.</p>
+  <p style="margin-top: 6px"><b>This is a list bill.</b> The carrier builds the bill from its own records and sends it. The check below asks one question: does the carrier's list match ours?</p>
+</section>
+
+<section class="card try">
+  <h2>Try these three things</h2>
+  <p class="small muted">Each one takes under a minute. Reload the page to start over.</p>
+  <ol>
+    <li><b>The totals almost match.</b> <button type="button" class="done" data-show="run">Show me</button> Press "Check the bill". The bill is only $130 off in total, yet seven lines are wrong or early. Totals alone do not catch errors.</li>
+    <li><b>A difference that is not an error.</b> <button type="button" class="done" data-show="H. Petrov">Show me</button> H. Petrov is missing from the bill. The enrollment reached the carrier after the bill was made, so it will show next month. Nothing to fix.</li>
+    <li><b>A termination caught late.</b> <button type="button" class="done" data-show="F. Lindgren">Show me</button> F. Lindgren left in August and is still billed. See the three checks to run before asking for a credit, and why some months may not come back.</li>
+  </ol>
+</section>
+
+<section class="row">
+  <button type="button" class="done" id="run" style="font-size: 1.1rem; padding: 10px 18px">Check the bill</button>
+  <button type="button" id="open-sum" disabled>Summary for manager review</button>
+  <span class="small muted" id="run-note">Nothing is checked yet. The bill and the enrollment list are below.</span>
+</section>
+
+<section class="tiles" id="tiles" aria-label="Totals"></section>
+
+<section class="card" id="findings-card" hidden>
+  <h2 id="findings-title">What the check found</h2>
+  <div class="row pick" style="margin: 8px 0" id="filters"></div>
+  <p class="small muted" id="filter-note"></p>
+  <div class="scroll">
+    <table class="stack">
+      <thead><tr><th>Employee</th><th>What the check found</th><th>Coverage month</th><th class="num">On this bill</th><th>Result</th><th>Who acts</th><th>Status</th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+  </div>
+</section>
+
+<section class="card">
+  <details>
+    <summary><h2 style="display:inline">How to read the results</h2> <span class="small muted">(press to open)</span></summary>
+    <div class="scroll" style="margin-top: 10px"><table>
+      <thead><tr><th>Result</th><th>What it means</th><th>What you do</th></tr></thead>
+      <tbody>
+        <tr><td><span class="pill crit">! Billed too much</span></td><td>The carrier charged for someone or something our records say it should not.</td><td>Run the checks, then ask the carrier for a credit.</td></tr>
+        <tr><td><span class="pill crit">! Billed too little</span></td><td>The carrier charged less than the contract says, or left out someone who is enrolled.</td><td>Tell the carrier. Expect a charge on a later bill.</td></tr>
+        <tr><td><span class="pill warn">&#9650; Timing</span></td><td>The change reached the carrier after December 10, so this bill could not show it.</td><td>Nothing now. Look for it on the February bill.</td></tr>
+        <tr><td><span class="pill good">&#10003; Correct</span></td><td>The line looks odd but is right.</td><td>Nothing.</td></tr>
+        <tr><td><b>Expected premium</b></td><td>What this bill would total if every line matched our enrollment at contract rates.</td><td>Compare it. It is not the amount to pay.</td></tr>
+        <tr><td><b>Status</b></td><td>Where a credit request stands: not started, requested, approved, posted or denied.</td><td>"Posted" means the credit line showed on a later bill. Only then is the money back.</td></tr>
+      </tbody>
+    </table></div>
+  </details>
+</section>
+
+<section class="grid2">
+  <div class="card">
+    <h2>The carrier's bill</h2>
+    <p class="small muted">What the carrier sent. Lines marked "adjustment" correct an earlier month.</p>
+    <div class="scroll"><table>
+      <thead><tr><th>Member</th><th>Tier</th><th>For</th><th class="num">Amount</th></tr></thead>
+      <tbody id="bill"></tbody>
+    </table></div>
+  </div>
+  <div class="card">
+    <h2>Our enrollment list</h2>
+    <p class="small muted">Who is enrolled for January 2027, from our own records.</p>
+    <div class="scroll"><table>
+      <thead><tr><th>Employee</th><th>Tier</th><th>Status</th><th class="num">Contract rate</th></tr></thead>
+      <tbody id="enroll"></tbody>
+    </table></div>
+    <h3 style="font: 700 1rem/1.3 var(--body); margin: 14px 0 4px">2027 contract rates, per month</h3>
+    <p class="small" id="rates"></p>
+    <p class="small muted" style="margin-top: 6px">Coverage ends on the last day of the month in which employment ends. The carrier gives credits back 60 days from the day it is told. Both are terms of this made-up contract; yours will differ.</p>
+  </div>
+</section>
+
+<section class="card rules">
+  <details>
+    <summary><h2 style="display:inline">Rules behind the checks</h2> <span class="small muted">(press to open)</span></summary>
+    <ul>
+      <li><b>Pay the bill as billed.</b> On a list bill, many carriers require payment of the billed amount, and corrections arrive as credits or charges on a later bill. Check your carrier's billing guide before paying a different amount.</li>
+      <li><b>Ending coverage back in time is limited by federal law.</b> A plan cannot cancel coverage retroactively unless there was fraud or an intentional misrepresentation. Ending it going forward, or back in time for unpaid premiums, is allowed. <a href="https://www.law.cornell.edu/cfr/text/45/147.128">45 CFR 147.128</a></li>
+      <li><b>A late termination can still be ended back to the day employment ended</b> when the plan covers active employees only and the employee paid no premiums after leaving. COBRA still applies. <a href="https://www.dol.gov/agencies/ebsa/about-ebsa/our-activities/resource-center/faqs/aca-part-2">DOL ACA FAQs Part II, Q7</a></li>
+      <li><b>That is why the three checks come first:</b> did payroll keep taking premiums, did the plan pay claims after the end date, and did the COBRA notice go out.</li>
+      <li><b>How far back the carrier gives credits is a contract term.</b> This demo uses 60 days. Yours may be shorter, longer or set by state law.</li>
+      <li><b>Timing is not an error.</b> A change the carrier received after the bill was made shows on the next bill, usually with a charge or credit for the month it missed.</li>
+    </ul>
+    <p class="small muted" style="margin-top: 8px">These are plain-language summaries. Confirm with counsel, the carrier and the plan document before acting.</p>
+  </details>
+</section>
+
+<section class="card">
+  <details>
+    <summary><h2 style="display:inline">What this demo leaves out</h2> <span class="small muted">(press to open)</span></summary>
+    <ul>
+      <li><b>Payroll deductions.</b> The bill is the full premium. Payroll takes only the employee's share, so that is a second, separate check.</li>
+      <li><b>Self bills,</b> where the employer works out the premium and sends it, and <b>self-funded plans,</b> where the bill is fees and claims.</li>
+      <li><b>Age-banded rates,</b> such as voluntary life, and partial-month rules. This contract bills whole months only.</li>
+      <li><b>Other lines of coverage.</b> One medical plan with four tiers keeps the idea clear.</li>
+      <li><b>Sign-in, saved history and the carrier's side.</b> A real version would pull the bill and the enrollment report as files.</li>
+    </ul>
+  </details>
+</section>
+
+<footer class="small muted">
+  <p>About this demo: designed by Wes Shelton and built with an AI coding assistant. The checks reflect vendor invoice checks and enrollment audits he has done. The rules on ending coverage back in time come from the federal sources linked above, and the contract terms are made up.</p>
+</footer>
+
+<dialog id="sum" aria-label="Summary for manager review">
+  <div class="row" style="justify-content: space-between">
+    <h2>Summary for manager review</h2>
+    <span class="row"><button type="button" id="copy-sum">Copy the text</button><button type="button" id="close-sum">Close</button></span>
+  </div>
+  <p class="small muted">A draft for the person who approves credit requests and payments. Nothing is sent.</p>
+  <pre id="sum-text"></pre>
+</dialog>
+
+<section class="card say" id="say" role="status" aria-live="polite" hidden></section>
+
+</main>
+<script>
+// ---------- Sample data (all made up) ----------
+// Monthly contract rates for 2027, by coverage tier.
+const RATES = { "Employee only": 620, "Employee + spouse": 1300, "Employee + child(ren)": 1150, "Family": 1850 };
+const MONTH = "January 2027";
+
+// Our enrollment list for January. tier null = not enrolled for January.
+const PEOPLE = [
+  { name: "A. Novak",    tier: "Employee only",         status: "Active" },
+  { name: "B. Okoye",    tier: "Family",                status: "Active" },
+  { name: "C. Ramirez",  tier: "Employee + spouse",     status: "Active" },
+  { name: "D. Feldman",  tier: "Employee + child(ren)", status: "Active" },
+  { name: "E. Brooks",   tier: null,                    status: "Left October 16. Coverage ended October 31" },
+  { name: "F. Lindgren", tier: null,                    status: "Left August 28. Coverage ended August 31" },
+  { name: "G. Marsh",    tier: "Employee only",         status: "Active. Spouse removed December 1" },
+  { name: "H. Petrov",   tier: "Family",                status: "New hire. Coverage starts January 1" },
+  { name: "I. Castillo", tier: "Employee + child(ren)", status: "New hire. Coverage started November 1" },
+  { name: "J. Adeyemi",  tier: "Employee only",         status: "Leaving January 15. Coverage ends January 31" },
+  { name: "K. Sato",     tier: "Family",                status: "Active. Spouse added December 1" },
+  { name: "L. Dubois",   tier: "Employee only",         status: "Active" },
+  { name: "M. Young",    tier: "Employee + spouse",     status: "On leave. Pays own share directly" },
+  { name: "N. Iyer",     tier: "Family",                status: "Active" },
+  { name: "O. Jensen",   tier: "Employee only",         status: "Active" },
+  { name: "P. Mbeki",    tier: "Employee + spouse",     status: "Active" }
+];
+
+// The carrier's bill. "for" is the coverage month the line pays for.
+const BILL = [
+  { name: "A. Novak",    tier: "Employee only",         for: MONTH, amount: 620 },
+  { name: "B. Okoye",    tier: "Family",                for: MONTH, amount: 1760 },
+  { name: "C. Ramirez",  tier: "Employee + spouse",     for: MONTH, amount: 1300 },
+  { name: "D. Feldman",  tier: "Employee + child(ren)", for: MONTH, amount: 1150 },
+  { name: "E. Brooks",   tier: "Employee + spouse",     for: MONTH, amount: 1300 },
+  { name: "F. Lindgren", tier: "Employee only",         for: MONTH, amount: 620 },
+  { name: "G. Marsh",    tier: "Employee + spouse",     for: MONTH, amount: 1300 },
+  { name: "J. Adeyemi",  tier: "Employee only",         for: MONTH, amount: 620 },
+  { name: "K. Sato",     tier: "Family",                for: MONTH, amount: 1850 },
+  { name: "K. Sato",     tier: "Employee + child(ren)", for: "December 2026 (adjustment)", amount: -1150, adj: true },
+  { name: "K. Sato",     tier: "Family",                for: "December 2026 (adjustment)", amount: 1850, adj: true },
+  { name: "L. Dubois",   tier: "Employee only",         for: MONTH, amount: 620 },
+  { name: "L. Dubois",   tier: "Employee only",         for: MONTH, amount: 620 },
+  { name: "M. Young",    tier: "Employee + spouse",     for: MONTH, amount: 1300 },
+  { name: "N. Iyer",     tier: "Family",                for: MONTH, amount: 1850 },
+  { name: "O. Jensen",   tier: "Employee only",         for: MONTH, amount: 620 },
+  { name: "P. Mbeki",    tier: "Employee + spouse",     for: MONTH, amount: 1300 }
+];
+
+// What we already know about each odd line. The check works out the dollars; these notes explain why.
+// kind: over = billed too much, under = billed too little, timing = will fix itself, ok = looks odd but is right.
+const NOTES = {
+  "B. Okoye": { kind: "under", found: "Billed at last year's Family rate",
+    why: "The bill shows $1,760, the 2026 rate. The 2027 contract rate is $1,850.",
+    next: "Tell the carrier the rate is out of date. Expect a $90 charge on a later bill.", who: "Benefits" },
+  "E. Brooks": { kind: "over", found: "Left in October and is still billed",
+    why: "We told the carrier on October 20, well before this bill was made. The carrier did not remove the member.",
+    next: "Ask the carrier for a credit. This is the third bill with the same line, so ask for November and December too.",
+    who: "Benefits, then the carrier", earlier: 2600, earlierText: "November and December were also billed: $2,600 more to request.",
+    checks: ["Payroll took no premiums after October: confirmed", "Claims paid after October 31: ask the carrier", "COBRA notice: sent October 22"] },
+  "F. Lindgren": { kind: "timing", found: "Left in August. We told the carrier late",
+    why: "The termination was not sent until December 14, after this bill was made. So this January line is timing: it should come back as a credit on the February bill.",
+    next: "Run the three checks, then ask for credits for the earlier months. The carrier gives credits back 60 days from December 14.",
+    who: "Benefits, then manager review", earlier: 2480,
+    earlierText: "September to December were billed too: $2,480. November and December ($1,240) fall inside the 60 days. September and October ($1,240) fall outside and may not come back.",
+    checks: ["Payroll took no premiums after August: confirmed", "Claims paid after August 31: ask the carrier", "COBRA notice: not sent. Send it now"] },
+  "G. Marsh": { kind: "over", found: "Billed for a spouse who was removed",
+    why: "The spouse came off December 1 after a divorce. We sent the change November 20, before this bill was made. The bill still shows Employee + spouse.",
+    next: "Ask the carrier to correct the tier and credit the difference. Confirm the former spouse got a COBRA notice.",
+    who: "Benefits, then the carrier", earlier: 680, earlierText: "December was billed the same way: $680 more to request." },
+  "H. Petrov": { kind: "timing", found: "New hire is not on the bill",
+    why: "Coverage starts January 1. The enrollment reached the carrier December 14, after this bill was made on changes through December 10.",
+    next: "Nothing now. Look for H. Petrov on the February bill, with a charge for January.", who: "Nobody yet" },
+  "I. Castillo": { kind: "under", found: "Enrolled since November and never billed",
+    why: "We sent the enrollment October 20. The member is missing from the third bill in a row, so the carrier may not show any coverage.",
+    next: "Call the carrier today and confirm the member is active. Expect charges for the missed months.",
+    who: "Benefits, urgent", earlier: 2300, earlierText: "November and December were not billed either: expect $2,300 more in charges." },
+  "J. Adeyemi": { kind: "ok", found: "Leaving mid-month, billed for the full month",
+    why: "Coverage runs to the last day of the month in which employment ends. A full January is right.",
+    next: "Nothing. Send the termination so February is not billed.", who: "Nobody" },
+  "K. Sato": { kind: "ok", found: "Two adjustment lines for December",
+    why: "We asked last month to change December from Employee + child(ren) to Family. The carrier took back $1,150 and billed $1,850. The two lines net to the $700 we expected.",
+    next: "Nothing. Mark last month's request as posted.", who: "Nobody" },
+  "L. Dubois": { kind: "over", found: "Billed twice",
+    why: "The same member, tier and month appear on two lines.",
+    next: "Ask the carrier to remove the second line and credit it.", who: "Benefits, then the carrier" },
+  "M. Young": { kind: "ok", found: "On leave and still billed",
+    why: "Coverage continues during the leave. The employee pays their share directly, so the carrier's bill does not change.",
+    next: "Nothing on this bill. Track the employee's missed share in the leave tracker.", who: "Nobody" }
+};
+const STATUSES = ["Not started", "Requested", "Approved", "Posted", "Denied"];
+const RESULT = { over: ["crit", "! Billed too much"], under: ["crit", "! Billed too little"], timing: ["warn", "\u25B2 Timing"], ok: ["good", "\u2713 Correct"] };
+
+// ---------- State ----------
+let checked = false;      // has the visitor pressed "Check the bill"?
+let filter = "all";       // which results to show
+let open = null;          // name of the finding that is expanded
+let message = "";         // text in the bar at the bottom
+const status = {};        // credit request status per employee
+
+// ---------- The check ----------
+const usd = n => (n < 0 ? "-$" : "$") + Math.abs(n).toLocaleString("en-US");
+const sum = list => list.reduce((t, n) => t + n, 0);
+
+// Expected premium for one person for this month: the contract rate for their tier, or 0 if not enrolled.
+const expectedFor = p => p.tier ? RATES[p.tier] : 0;
+
+// For each person: what the bill charged for this month, what we expected, and the difference.
+function findings() {
+  return PEOPLE.map(p => {
+    const lines = BILL.filter(b => b.name === p.name && !b.adj);
+    const billed = sum(lines.map(b => b.amount));
+    const expected = expectedFor(p);
+    const note = NOTES[p.name];
+    return { name: p.name, billed, expected, diff: billed - expected, note };
+  }).filter(f => f.note);   // people with no note matched exactly
+}
+const billedTotal = () => sum(BILL.map(b => b.amount));
+const adjustments = () => sum(BILL.filter(b => b.adj).map(b => b.amount));   // approved earlier-month corrections
+const expectedTotal = () => sum(PEOPLE.map(expectedFor)) + adjustments();
+
+// ---------- Drawing ----------
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+function drawTables() {
+  $("bill").innerHTML = BILL.map(b => `<tr><td>${esc(b.name)}</td><td>${esc(b.tier)}</td><td>${esc(b.for)}</td><td class="num money">${usd(b.amount)}</td></tr>`).join("")
+    + `<tr><td colspan="3"><b>Total billed</b></td><td class="num money"><b>${usd(billedTotal())}</b></td></tr>`;
+  $("enroll").innerHTML = PEOPLE.map(p => `<tr><td>${esc(p.name)}</td><td>${p.tier ? esc(p.tier) : "Not enrolled"}</td><td class="small">${esc(p.status)}</td><td class="num money">${p.tier ? usd(RATES[p.tier]) : "$0"}</td></tr>`).join("");
+  $("rates").textContent = Object.entries(RATES).map(([t, r]) => `${t} ${usd(r)}`).join("  |  ");
+}
+
+function drawTiles() {
+  const f = findings();
+  const act = f.filter(x => x.note.kind === "over" || x.note.kind === "under");
+  const tiles = checked ? [
+    ["Total billed", usd(billedTotal()), "what the carrier asks for", ""],
+    ["Expected premium", usd(expectedTotal()), "our enrollment at contract rates", ""],
+    ["Difference", usd(billedTotal() - expectedTotal()), "small, and hiding bigger errors", "warn"],
+    ["Lines to act on", act.length, `plus ${f.filter(x => x.note.kind === "timing").length} timing, ${f.filter(x => x.note.kind === "ok").length} correct`, "crit"]
+  ] : [
+    ["Total billed", usd(billedTotal()), "what the carrier asks for", ""],
+    ["Expected premium", "?", "press Check the bill", ""],
+    ["Difference", "?", "", ""],
+    ["Lines to act on", "?", "", ""]
+  ];
+  $("tiles").innerHTML = tiles.map(([label, big, sub, tone]) => `<div class="tile card" data-tone="${tone}"><b>${big}</b>${label}<span class="small muted" style="display:block">${sub}</span></div>`).join("");
+}
+
+function detail(f) {
+  const n = f.note;
+  const checks = n.checks ? `<h3>Three checks before asking for a credit</h3><ul class="checks">${n.checks.map(c => `<li>${/not sent|ask the carrier/.test(c) ? "\u25B2" : "\u2713"} ${esc(c)}</li>`).join("")}</ul>` : "";
+  return `<tr class="detail"><td colspan="7">
+    <dl class="kv">
+      <dt>The bill shows</dt><dd>${usd(f.billed)} for ${MONTH}</dd>
+      <dt>We expected</dt><dd>${usd(f.expected)}</dd>
+      <dt>Why</dt><dd>${esc(n.why)}</dd>
+      <dt>Next step</dt><dd>${esc(n.next)}</dd>
+      ${n.earlierText ? `<dt>Earlier months</dt><dd>${esc(n.earlierText)}</dd>` : ""}
+    </dl>${checks}
+  </td></tr>`;
+}
+
+function drawFindings() {
+  $("findings-card").hidden = !checked;
+  if (!checked) return;
+  const all = findings();
+  const counts = { all: all.length, act: all.filter(x => x.note.kind === "over" || x.note.kind === "under").length,
+    timing: all.filter(x => x.note.kind === "timing").length, ok: all.filter(x => x.note.kind === "ok").length };
+  const labels = { all: "Everything", act: "Errors to act on", timing: "Timing", ok: "Correct" };
+  $("filters").innerHTML = `<span class="small muted">Show</span>` + Object.keys(labels).map(k => `<button type="button" data-filter="${k}" aria-pressed="${filter === k}">${labels[k]} (${counts[k]})</button>`).join("");
+  const list = all.filter(x => filter === "all" || (filter === "act" ? (x.note.kind === "over" || x.note.kind === "under") : x.note.kind === filter));
+  $("findings-title").textContent = `What the check found (${list.length} of ${all.length})`;
+  $("filter-note").textContent = `${PEOPLE.length - all.length} of ${PEOPLE.length} people matched exactly and are not listed. Press a name for the detail.`;
+  $("rows").innerHTML = list.map(f => {
+    const [tone, word] = RESULT[f.note.kind];
+    const canAsk = f.note.kind === "over" || f.note.kind === "under" || f.note.earlier;
+    const st = status[f.name] || "Not started";
+    return `<tr data-row="${esc(f.name)}">
+      <td data-l="Employee"><button type="button" class="name" data-open="${esc(f.name)}">${esc(f.name)}</button></td>
+      <td data-l="Found">${esc(f.note.found)}</td>
+      <td data-l="Coverage month">${MONTH}</td>
+      <td data-l="On this bill" class="num money">${f.diff === 0 ? "$0" : (f.diff > 0 ? "+" : "") + usd(f.diff)}</td>
+      <td data-l="Result"><span class="pill ${tone}">${word}</span></td>
+      <td data-l="Who acts">${esc(f.note.who)}</td>
+      <td data-l="Status">${canAsk ? `<select data-status="${esc(f.name)}" aria-label="Status for ${esc(f.name)}">${STATUSES.map(s => `<option${s === st ? " selected" : ""}>${s}</option>`).join("")}</select>` : `<span class="muted">Nothing to request</span>`}</td>
+    </tr>` + (open === f.name ? detail(f) : "");
+  }).join("");
+}
+
+// The draft a manager would review. Built from the same findings, so the numbers always agree.
+function summaryText() {
+  const f = findings();
+  const over = f.filter(x => x.note.kind === "over"), under = f.filter(x => x.note.kind === "under"), timing = f.filter(x => x.note.kind === "timing");
+  const line = x => `- ${x.name}: ${x.note.found}. ${x.diff > 0 ? "+" : ""}${usd(x.diff)} on this bill.${x.note.earlier ? " Earlier months: " + usd(x.note.earlier) + "." : ""} Status: ${status[x.name] || "Not started"}.`;
+  return `Carrier bill check, medical, coverage month ${MONTH}
+
+Total billed: ${usd(billedTotal())}
+Expected premium: ${usd(expectedTotal())}
+Difference: ${usd(billedTotal() - expectedTotal())}
+
+Recommendation: pay as billed. Credits and charges below are pending with the carrier.
+
+Billed too much on this bill (${usd(sum(over.map(x => x.diff)))}):
+${over.map(line).join("\n")}
+
+Billed too little on this bill (${usd(sum(under.map(x => x.diff)))}):
+${under.map(line).join("\n")}
+
+Timing, no action on this bill:
+${timing.map(line).join("\n")}
+
+Needs a decision:
+- F. Lindgren: we reported the termination late. September and October ($1,240) fall outside the carrier's 60 days and may not be credited. The COBRA notice was not sent and should go out now.
+
+Open questions for the carrier: claims paid after the end date for E. Brooks and F. Lindgren.`;
+}
+
+function draw() {
+  drawTiles(); drawFindings();
+  $("open-sum").disabled = !checked;
+  $("run").textContent = checked ? "Bill checked" : "Check the bill";
+  $("run-note").textContent = checked ? "Checked 17 bill lines against 16 people." : "Nothing is checked yet. The bill and the enrollment list are below.";
+  const say = $("say");
+  say.hidden = !message;
+  say.innerHTML = message ? `<div class="row" style="justify-content: space-between"><span>${esc(message)}</span><button type="button" id="say-close">Close</button></div>` : "";
+}
+
+// "Show me": run the check if needed, then bring one finding into view and flash it.
+function showCase(name) {
+  checked = true; filter = "all";
+  if (name === "run") { open = null; message = "The check ran. The bill is $130 off in total, and seven lines are wrong or early."; draw(); $("tiles").scrollIntoView({ behavior: "smooth", block: "center" }); return; }
+  open = name; message = ""; draw();
+  const row = document.querySelector(`[data-row="${name}"]`);
+  if (row) { row.scrollIntoView({ behavior: "smooth", block: "center" }); row.classList.add("flash"); }
+}
+
+// ---------- Clicks ----------
+document.addEventListener("click", e => {
+  const b = e.target.closest("button");
+  if (!b) return;
+  if (b.id === "run") { checked = true; message = "The check ran. Press a name to see why each line was flagged."; draw(); return; }
+  if (b.dataset.show) { showCase(b.dataset.show); return; }
+  if (b.dataset.filter) { filter = b.dataset.filter; open = null; draw(); return; }
+  if (b.dataset.open) { open = open === b.dataset.open ? null : b.dataset.open; draw(); return; }
+  if (b.id === "say-close") { message = ""; draw(); return; }
+  if (b.id === "open-sum") { $("sum-text").textContent = summaryText(); $("sum").showModal(); return; }
+  if (b.id === "close-sum") { $("sum").close(); return; }
+  if (b.id === "copy-sum") {
+    const text = $("sum-text").textContent;
+    (navigator.clipboard ? navigator.clipboard.writeText(text) : Promise.reject()).then(
+      () => { b.textContent = "Copied"; }, () => { b.textContent = "Select the text and copy it"; });
+    return;
+  }
+});
+document.addEventListener("change", e => {
+  const name = e.target.dataset.status;
+  if (!name) return;
+  status[name] = e.target.value;
+  message = e.target.value === "Posted" ? `${name}: marked posted. The credit or charge showed on a later bill.` : `${name}: status set to ${e.target.value.toLowerCase()}.`;
+  draw();
+});
+$("sum").addEventListener("click", e => { if (e.target === $("sum")) $("sum").close(); });
+
+drawTables(); draw();
+</script>
+<script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "d2f810a6ed604443b11c89c6cbe3b333"}'></script>
+</body>
+</html>
