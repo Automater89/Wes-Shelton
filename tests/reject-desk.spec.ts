@@ -91,15 +91,39 @@ test('only a correct owner unlocks the status and counts toward routing progress
   await expect(counts(page)).toContainText('0 of 7');
 });
 
-test('a reject moves from source correction to the next file to carrier confirmation and can reopen', async ({ page }) => {
+test('a reject moves from source correction to the next file to carrier confirmation', async ({ page }) => {
   await routeCase(page, 'M. Dlamini', 'Enrollment record');
   const status = statusFor(page, 'M. Dlamini');
   await expect(status).toHaveValue('Open');
-  for (const step of ['Fixed at the source', 'On the next file', 'Confirmed by carrier', 'Open']) {
+  for (const step of ['Fixed at the source', 'On the next file', 'Confirmed by carrier']) {
     await status.selectOption(step);
     await expect(status).toHaveValue(step);
     await expect(page.getByRole('status')).toContainText(`M. Dlamini: status set to ${step.toLowerCase()}.`);
   }
+});
+
+test('a reject can move back a step before the carrier confirms it', async ({ page }) => {
+  await routeCase(page, 'M. Dlamini', 'Enrollment record');
+  const status = statusFor(page, 'M. Dlamini');
+  await status.selectOption('Fixed at the source');
+  await status.selectOption('On the next file');
+  await status.selectOption('Open');
+  await expect(status).toHaveValue('Open');
+});
+
+// Confirmed is final. Reopening a confirmed record used to bring the manual update button back.
+test('a record the carrier confirmed cannot be reopened, so it never gets a manual update', async ({ page }) => {
+  await routeCase(page, 'T. Banerjee', 'File owner');
+  const status = statusFor(page, 'T. Banerjee');
+  for (const step of ['Fixed at the source', 'On the next file', 'Confirmed by carrier']) await status.selectOption(step);
+  for (const back of ['Open', 'Fixed at the source', 'On the next file']) {
+    await status.selectOption(back);
+    await expect(status).toHaveValue('Confirmed by carrier');
+    await expect(page.getByRole('status')).toContainText('No change. T. Banerjee is "Confirmed by carrier"');
+    await expect(button(page, 'Confirmed by carrier, no manual update needed')).toBeDisabled();
+    await expect(button(page, 'Log a manual update with the carrier')).toHaveCount(0);
+  }
+  await expect(memberRow(page, 'T. Banerjee')).not.toContainText('Manual update open');
 });
 
 test('a reject cannot skip either the source correction or the next file', async ({ page }) => {

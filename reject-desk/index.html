@@ -444,8 +444,13 @@ document.addEventListener("change", e => {
     message = `${name}: cannot confirm yet. The manual update stays open until the January 4 load shows the record.`;
     draw(); return;
   }
-  // Fixed at the source, then on the next file, then confirmed. Moving back is always allowed.
+  // Fixed at the source, then on the next file, then confirmed. Moving back is allowed until the carrier confirms.
+  // Confirmed is final: the carrier's load is the proof, so the record is closed and cannot be reopened by hand.
   const was = status[name] || "Open", from = STATUSES.indexOf(was), to = STATUSES.indexOf(e.target.value);
+  if (was === "Confirmed by carrier") {
+    if (e.target.value !== was) message = `No change. ${name} is "Confirmed by carrier". The carrier's load shows the record, so it is closed. Reload the page to start over.`;
+    draw(); return;
+  }
   const noFix = CASES.find(c => c.name === name).route === "No fix needed";
   if (to > from + 1 && !noFix) { message = `Not yet. ${name} is "${was}". A record is fixed at the source, then goes on the next file, and only then can the carrier confirm it.`; draw(); return; }
   status[name] = e.target.value;
