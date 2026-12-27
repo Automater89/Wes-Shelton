@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Shared leave tracker demo | Wes Shelton</title>
-<meta name="description" content="A demo shared leave tracker for an HR team: FMLA, workers' comp, disability and accommodation cases in one list, each with a named lead, a next step and a due date. Made-up data.">
+<meta name="description" content="A demo shared leave tracker for an HR team: every leave case in one list, each with a named lead, a next step and a due date. Made-up data.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Source+Serif+4:opsz,wght@8..60,600&display=swap">
 <style>
 /* Layout idea: one column. Counts on top, the to-do list in the middle, context below. */
@@ -130,19 +130,19 @@ a { color: var(--accent); }
 <header class="row" style="justify-content: space-between">
   <div>
     <h1>Shared leave tracker</h1>
-    <p class="muted">FMLA, workers' comp, disability and accommodation cases in one list. Every case has one named Case Lead, one next step and one due date.</p>
+    <p class="muted">Every leave case in one list. Every case has one named Case Lead, one next step and one due date.</p>
   </div>
   <p class="small muted" id="asof"></p>
 </header>
 
 <section class="card banner">
-  <p><b>Demo with made-up data.</b> No real employees, sites or cases. Press anything. Your changes stay in your own browser and reset when the page reloads.</p>
+  <p><b>Demo with made-up data.</b> No real employees, sites or cases. You can press any button. Your changes stay in your own browser and reset when the page reloads.</p>
   <p style="margin-top: 6px"><b>Restricted view: leave team only.</b> A leave or accommodation request is confidential by itself, so a real version opens only for Benefits and the HR Business Partners. Managers get dates and work restrictions, never the diagnosis or medical details.</p>
 </section>
 
 <section class="card try">
   <h2>Try these three things</h2>
-  <p class="small muted">Each one takes under a minute. "Show me" takes you to the case. Reload the page to start over.</p>
+  <p class="small muted">"Show me" takes you to the case. Reload the page to start over.</p>
   <ol>
     <li><b>A case nobody owns.</b> <button type="button" class="done" data-show="A. Rivera">Show me</button> Press "Step done" on A. Rivera. The tracker stops you until the case has a Case Lead. Pick one from the list, and the case can move.</li>
     <li><b>A hand-off between teams.</b> <button type="button" class="done" data-show="M. Chen">Show me</button> Press "Step done" on M. Chen. The message says the next step now belongs to the HR Business Partners, and the Case Lead stays the same.</li>

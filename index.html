@@ -77,7 +77,12 @@ section{scroll-margin-top:16px}
 .demo-small{font-size:15px;color:var(--muted-2)}
 .demo-shot{display:block;min-height:0;border:1px solid var(--line-2);border-radius:12px;overflow:hidden;background:var(--surface)}
 .demo-shot img{display:block;width:100%;height:auto}
-.demo .demo-more{display:block;margin-top:44px}
+.demo .demo-top,.demo .demo-more{display:block}
+.demo .demo-more{margin-top:44px}
+.demo-top .demo-cards{margin-top:24px}
+.demo-cards.demo-two{grid-template-columns:repeat(2,minmax(0,1fr))}
+.demo-card.demo-side{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);align-items:center}
+.demo-card.demo-side img{border-bottom:0;border-right:1px solid var(--line-2)}
 .demo-lead{font-weight:700;max-width:none!important}
 .demo-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px}
 .demo-card{display:block;border:1px solid var(--line-2);border-radius:12px;overflow:hidden;background:var(--surface);color:inherit;text-decoration:none}
@@ -88,7 +93,7 @@ section{scroll-margin-top:16px}
 .demo-go{display:block;margin-top:10px;font-weight:700;color:var(--teal-dark);text-decoration:underline}
 .demo .demo-cases{margin:28px 0 0;max-width:none;padding:16px 18px;border:1px solid var(--line-2);border-radius:12px;background:var(--surface)}
 .demo-cases a{display:inline;min-height:0;font-weight:700;color:var(--teal-dark)}
-@media (max-width:900px){.demo .wrap{grid-template-columns:1fr;gap:28px}.demo{padding:40px 0}.demo-cards{grid-template-columns:1fr}.demo .demo-more{margin-top:32px}}
+@media (max-width:900px){.demo .wrap{grid-template-columns:1fr;gap:28px}.demo{padding:40px 0}.demo-cards,.demo-cards.demo-two{grid-template-columns:1fr}.demo .demo-more{margin-top:32px}.demo-card.demo-side{display:block}.demo-card.demo-side img{border-right:0;border-bottom:1px solid var(--line-2)}}
 .band{background:var(--surface);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
 .section{padding:88px 0}
 .section h2{font-size:clamp(28px,3.2vw,40px)}
@@ -262,30 +267,32 @@ section{scroll-margin-top:16px}
 </section>
 
 <section class="demo" id="demos" aria-labelledby="demo-h">
-  <div class="wrap">
-    <div>
-      <p class="demo-kicker">BENEFITS OPERATIONS WORKBENCH &middot; LIVE DEMOS</p>
-      <h2 id="demo-h">Try the shared leave tracker</h2>
-      <p>One list for FMLA, workers' comp, disability and accommodation cases. Every case has a named lead, a next step and a due date, and it shows which documents are still missing.</p>
-      <p class="demo-small">Made-up data, so press anything. I designed it and directed the build with an AI coding assistant.</p>
-      <a class="btn btn-primary" href="/leave-tracker/">Open the demo</a>
-    </div>
-    <a class="demo-shot" href="/leave-tracker/"><img src="leave-tracker/preview.jpg" alt="The leave tracker demo: four count tiles above a to-do list of sample cases with due dates, status and a lead for each." width="1650" height="1050" loading="lazy"></a>
-  </div>
-  <div class="wrap demo-more">
-    <p class="demo-lead">Three more problems from benefits administration, rebuilt as demos you can try.</p>
-    <div class="demo-cards">
+  <div class="wrap demo-top">
+    <p class="demo-kicker">BENEFITS OPERATIONS WORKBENCH &middot; LIVE DEMOS</p>
+    <h2 id="demo-h">Two problems from benefits administration, rebuilt as demos</h2>
+    <p>A carrier bill that does not match enrollment, and an eligibility file the carrier rejected. Each demo shows how I sort the problem and who has to act on it.</p>
+    <p class="demo-small">The data is made up, so you can press any button. I designed each demo and directed the build with an AI coding assistant.</p>
+    <div class="demo-cards demo-two">
       <a class="demo-card" href="/carrier-bill-check/">
         <img src="carrier-bill-check/preview.jpg" alt="The carrier bill check demo: totals for billed and expected premium above a list of bill lines marked as errors, timing or correct." width="1200" height="760" loading="lazy">
-        <span class="demo-card-body"><b>Carrier bill check</b>One month's carrier bill checked against who is enrolled. It separates real billing errors from timing differences that fix themselves.<span class="demo-go">Open the demo</span></span>
+        <span class="demo-card-body"><b>Carrier bill check</b>One month's carrier bill checked against who is enrolled. It separates real billing errors from timing differences that correct themselves on the next bill.<span class="demo-go">Open the demo</span></span>
       </a>
       <a class="demo-card" href="/reject-desk/">
         <img src="reject-desk/preview.jpg" alt="The eligibility file reject desk demo: one rejected record open, comparing what the employee elected, what the file sent and what the carrier has." width="1200" height="760" loading="lazy">
         <span class="demo-card-body"><b>Eligibility file reject desk</b>A carrier's error report on an enrollment file. Each reject asks one question: where does the fix belong?<span class="demo-go">Open the demo</span></span>
       </a>
-      <a class="demo-card" href="/first-paycheck-check/">
+    </div>
+  </div>
+  <div class="wrap demo-more">
+    <p class="demo-lead">Two more demos.</p>
+    <div class="demo-cards demo-two">
+      <a class="demo-card demo-side" href="/first-paycheck-check/">
         <img src="first-paycheck-check/preview.jpg" alt="The first paycheck check demo: totals for deduction lines checked above a list of paycheck differences grouped by cause." width="1200" height="760" loading="lazy">
-        <span class="demo-card-body"><b>First paycheck check</b>The first paycheck after open enrollment, checked against what each person elected. Differences are grouped by cause, so one fix is one ask.<span class="demo-go">Open the demo</span></span>
+        <span class="demo-card-body"><b>First paycheck check</b>The first paycheck after open enrollment, checked against what each person elected. Differences are grouped by cause, so each fix is one request to Payroll.<span class="demo-go">Open the demo</span></span>
+      </a>
+      <a class="demo-card demo-side" href="/leave-tracker/">
+        <img src="leave-tracker/preview.jpg" alt="The leave tracker demo: four count tiles above a to-do list of sample cases with due dates, status and a lead for each." width="1650" height="1050" loading="lazy">
+        <span class="demo-card-body"><b>Shared leave tracker</b>One list for the leave cases that two teams share. Every case has a named lead, a next step and a due date, and it shows which documents are still missing.<span class="demo-go">Open the demo</span></span>
       </a>
     </div>
     <p class="demo-cases"><b>Two real cases, written up.</b> A life event that arrived before the event, and COBRA file issues that kept coming back. Half a page each: what happened, what the rules allowed, what I did. <a href="/benefits-cases/">Read the two cases</a></p>
@@ -375,7 +382,7 @@ section{scroll-margin-top:16px}
   <div class="wrap exp">
     <div>
       <h2 id="exp-h">Experience</h2>
-      <p>I started in health-plan member support, then spent years in benefits. Those years are why I ask how a change will land for the employee on the other end.</p>
+      <p>I started in health-plan member support, then spent years in benefits. Those years are why I ask how a change will affect the employee.</p>
       <p class="label exp-label">HR SYSTEMS</p>
       <p>I've worked in three HR systems. In PeopleSoft I managed benefits data. In Workday I corrected enrollment records and tested benefits releases with written checklists. In ADP Workforce Now I set up annual enrollment and configured deduction codes and eligibility rules.</p>
       <p class="label exp-label">BENEFITS</p>
@@ -590,7 +597,7 @@ section{scroll-margin-top:16px}
     },
     tracker: {
       demos: [['Shared leave tracker', '/leave-tracker/']],
-      scan: [['Team','Cross-functional build'],['Routing','Requests and notifications'],['One door','For benefits requests']],
+      scan: [['Team','Cross-functional build'],['Routing','Requests and notifications'],['One place','For benefits requests']],
       title: 'Benefits Customer Service Tracker', kind: 'contrib', kindLabel: 'Workplace contribution', status: 'Cross-functional contribution',
       card: 'I was part of a cross-functional team that built a Benefits Customer Service Tracker on SharePoint. Power Automate routed requests and sent notifications, so the team could see incoming requests and who was handling them.',
       paras: ['I contributed to the tracker as one member of the team. Its job was to give benefits requests one front door and show the team its workload.', 'In the same role, I also wrote standards for how employees submit requests and defined measures for how fast a request got its first response, how much work each person had, and how quickly requests were resolved.'],

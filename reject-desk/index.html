@@ -152,7 +152,7 @@ a { color: var(--accent); }
 
 <section class="card try">
   <h2>Try these three things</h2>
-  <p class="small muted">Each one takes under a minute. Reload the page to start over.</p>
+  <p class="small muted">Reload the page to start over.</p>
   <ol>
     <li><b>A reject you should not fix in the enrollment record.</b> <button type="button" class="done" data-show="T. Banerjee">Show me</button> The carrier does not know the plan code. Pick where the fix belongs, then try the wrong answer too.</li>
     <li><b>One family member rejected, the rest loaded.</b> <button type="button" class="done" data-show="Child of R. Alvarez">Show me</button> Only the child failed. The employee and spouse are covered.</li>
@@ -276,7 +276,7 @@ const CASES = [
     compare: [["Child's date of birth", "Blank in our record", "Blank", "Required"], ["Family tier", "Family", "FAM", "Shows employee + spouse"]],
     lines: ["INS*N*19*021**A~", "REF*0F*000498713~", "REF*1L*G20417~", "NM1*IL*1*ALVAREZ*M~", "DMG*D8*[[        ]]*M~", "HD*021**HLT*PPO27*FAM~", "DTP*348*D8*20270101~"],
     route: "Enrollment record",
-    why: "The birth date was never entered in our system, so the file had nothing to send. The file did its job.",
+    why: "The birth date was never entered in our system, so the file had nothing to send. The file worked correctly.",
     wrong: { "File owner": "The file sent exactly what our record holds. The record is what is missing a value.", "Carrier": "The carrier is right to need a birth date.", "No fix needed": "The child did not load. Only the child: the rest of the family is covered." },
     next: "Get the birth date from R. Alvarez, enter it, and check it is on the December 31 file.",
     manual: "Ask the carrier to add the child by hand if care is needed before January 4." },
