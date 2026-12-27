@@ -304,7 +304,7 @@ const NOTES = {
   "C. Oyelaran":  { kind: "under", cause: RATE, found: "Medical taken at last year's cost" },
   "D. Kowalczyk": { kind: "under", cause: RATE, found: "Medical taken at last year's cost" },
   "E. Sandoval":  { kind: "under", cause: RATE, found: "Medical taken at last year's cost" },
-  "B. Nakamura":  { kind: "over", cause: "Divided by 24, not 26", found: "Spending account taking too much each check",
+  "B. Nakamura":  { kind: "over", cause: "Divided by 24, not 26", found: "Health FSA taking too much each check",
     why: "The employee elected $2,600 for the year. Over 26 paychecks that is $100.00. Payroll took $108.33, which is $2,600 divided by 24. At that pace the year would take $2,816.58, more than was elected.",
     next: "Ask Payroll to set the per-check amount to $100.00 and decide how to handle the $8.33 already over." },
   "F. Iqbal":     { kind: "over", cause: "Deduction did not stop", found: "Vision still deducted after it was dropped",
@@ -443,6 +443,7 @@ function drawFindings() {
 function summaryText() {
   const act = findings().filter(x => x.note.kind !== "ok"), ok = findings().filter(x => x.note.kind === "ok");
   const causes = [...new Set(act.map(x => x.note.cause))];
+  const fixed = act.filter(x => status[x.name] === "Confirmed").length;   // fixes Payroll has confirmed
   const blocks = causes.map((c, i) => {
     const group = act.filter(x => x.note.cause === c);
     const n = c === RATE ? RATE_NOTE : group[0].note;
@@ -451,7 +452,7 @@ function summaryText() {
   });
   return `First paycheck check, benefits deductions, paycheck dated January 8, 2027
 
-${allLines().length} deduction lines checked for ${PEOPLE.length} people. ${act.length} people need a correction, from ${causes.length} causes.
+${allLines().length} deduction lines checked for ${PEOPLE.length} people. ${act.length} people ${fixed ? "needed" : "need"} a correction, from ${causes.length} causes.${fixed ? ` ${fixed} ${fixed === 1 ? "is" : "are"} confirmed fixed on a later paycheck. ${act.length - fixed} still ${act.length - fixed === 1 ? "needs" : "need"} one.` : ""}
 
 ${blocks.join("\n\n")}
 

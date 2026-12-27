@@ -520,10 +520,14 @@ document.addEventListener("click", e => {
 document.addEventListener("change", e => {
   const name = e.target.dataset.status;
   if (!name) return;
-  // A credit is requested, then approved, then posted. Moving back is always allowed.
+  // A credit is requested, then approved, then posted. Moving back is allowed.
+  // A carrier denies a request, so Denied follows Requested only, and a denied credit starts over.
   const was = status[name] || "Not started", from = STATUSES.indexOf(was), to = STATUSES.indexOf(e.target.value);
-  const fine = to <= from || (e.target.value === "Denied" ? from >= 1 : to === from + 1);
-  if (!fine) { message = `Not yet. ${name} is "${was}". A credit is requested first, then approved, then posted.`; draw(); return; }
+  let why = "";
+  if (e.target.value === "Denied") { if (was !== "Requested") why = "A credit can be denied only while it is requested."; }
+  else if (was === "Denied") { if (to > 1) why = "A denied credit has to be requested again first."; }
+  else if (to > from + 1) why = "A credit is requested first, then approved, then posted.";
+  if (why) { message = `Not yet. ${name} is "${was}". ${why}`; draw(); return; }
   status[name] = e.target.value;
   message = e.target.value === "Posted" ? `${name}: marked posted. The credit or charge showed on a later bill.` : `${name}: status set to ${e.target.value.toLowerCase()}.`;
   draw();

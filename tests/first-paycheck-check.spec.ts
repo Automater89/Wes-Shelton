@@ -291,3 +291,19 @@ test('Payroll exception list groups exceptions by cause and lists no-action item
   await dialog.getByRole('button', { name: 'Close' }).click();
   await expect(dialog).toBeHidden();
 });
+
+test('the Payroll list intro counts confirmed fixes', async ({ page }) => {
+  await page.goto(DEMO_URL);
+  await page.getByRole('button', { name: 'Check the paycheck' }).click();
+  await page.getByLabel('Status for F. Iqbal').selectOption('Confirmed');
+  await page.getByRole('button', { name: 'Exception list for Payroll' }).click();
+  const summary = await page.getByRole('dialog', { name: 'Exception list for Payroll' }).locator('pre').textContent();
+  expect(summary).toContain('7 people needed a correction, from 5 causes. 1 is confirmed fixed on a later paycheck. 6 still need one.');
+});
+
+test('the 24-paycheck finding calls the account a Health FSA', async ({ page }) => {
+  await page.goto(DEMO_URL);
+  await page.getByRole('button', { name: 'Check the paycheck' }).click();
+  await expect(page.getByText('Health FSA taking too much each check')).toBeVisible();
+  await expect(page.getByText('Spending account taking too much')).toHaveCount(0);
+});

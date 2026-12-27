@@ -122,15 +122,28 @@ test('a requested credit can be denied', async ({ page }) => {
   await expect(page.getByRole('status')).toContainText('B. Okoye: status set to denied');
 });
 
-// The page treats every move to an earlier list position as "moving back", and Posted sits before Denied,
-// so a denied credit can be switched straight to Posted without ever being approved.
-test.fixme('a denied credit cannot be marked posted without being approved', async ({ page }) => {
+// A carrier denies a request, so Denied follows Requested only.
+test('an approved credit cannot be denied', async ({ page }) => {
+  await runCheck(page);
+  const sel = statusOf(page, 'L. Dubois');
+  await sel.selectOption('Requested');
+  await sel.selectOption('Approved');
+  await sel.selectOption('Denied');
+  await expect(sel).toHaveValue('Approved');
+  await expect(page.getByRole('status')).toContainText('A credit can be denied only while it is requested.');
+});
+
+// A denied credit starts over: it has to be requested again before it can be approved or posted.
+test('a denied credit cannot be marked posted without being approved', async ({ page }) => {
   await runCheck(page);
   const sel = statusOf(page, 'E. Brooks');
   await sel.selectOption('Requested');
   await sel.selectOption('Denied');
   await sel.selectOption('Posted');
   await expect(sel).toHaveValue('Denied');
+  await expect(page.getByRole('status')).toContainText('A denied credit has to be requested again first.');
+  await sel.selectOption('Requested');
+  await expect(sel).toHaveValue('Requested');
 });
 
 test('the manager summary shows each line\'s real status instead of calling everything pending', async ({ page }) => {

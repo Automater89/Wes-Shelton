@@ -143,6 +143,14 @@ test('a late enrollment has no file lines and a manual add still needs the Janua
   await expect(memberRow(page, 'P. Greco')).toContainText('Manual update open');
 });
 
+test('a record the carrier already confirmed cannot get a manual update', async ({ page }) => {
+  await routeCase(page, 'P. Greco', 'No fix needed');
+  await statusFor(page, 'P. Greco').selectOption('Confirmed by carrier');
+  await expect(statusFor(page, 'P. Greco')).toHaveValue('Confirmed by carrier');
+  await expect(button(page, 'Confirmed by carrier, no manual update needed')).toBeDisabled();
+  await expect(memberRow(page, 'P. Greco')).not.toContainText('Manual update open');
+});
+
 test('routing and status survive filtering but reset when the desk reloads', async ({ page }) => {
   await routeCase(page, 'L. Fofana', 'No fix needed');
   await expect(page.getByText(/Close the December 10 manual update/)).toBeVisible();
