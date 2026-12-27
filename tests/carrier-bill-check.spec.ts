@@ -94,6 +94,61 @@ test('a credit moves from requested to approved to posted one step at a time', a
   await expect(page.getByRole('status')).toContainText('E. Brooks: marked posted');
 });
 
+// Posted is final. A posted credit used to go back to "Not started" with no warning.
+test('a posted credit cannot be moved back to an earlier status', async ({ page }) => {
+  await runCheck(page);
+  const sel = statusOf(page, 'L. Dubois');
+  for (const step of ['Requested', 'Approved', 'Posted']) await sel.selectOption(step);
+  for (const back of ['Not started', 'Requested', 'Approved', 'Denied']) {
+    await sel.selectOption(back);
+    await expect(sel).toHaveValue('Posted');
+    await expect(page.getByRole('status')).toContainText('No change. L. Dubois is "Posted"');
+  }
+  await page.getByRole('button', { name: 'Summary for manager review' }).click();
+  await expect(page.locator('#sum-text')).toContainText(/- L\. Dubois:.*Status: Posted\./);
+});
+
+test('an approved credit can still move back before it is posted', async ({ page }) => {
+  await runCheck(page);
+  const sel = statusOf(page, 'L. Dubois');
+  await sel.selectOption('Requested');
+  await sel.selectOption('Approved');
+  await sel.selectOption('Not started');
+  await expect(sel).toHaveValue('Not started');
+});
+
+// A 2026 coverage month uses the 2026 rate, whenever the line arrives.
+test('December 2026 adjustment lines and earlier months use the 2026 rates', async ({ page }) => {
+  await runCheck(page);
+  await expect(page.locator('#rates-2026')).toHaveText(/Employee only \$590.*Employee \+ spouse \$1,240.*Employee \+ child\(ren\) \$1,060.*Family \$1,760/);
+  const december = page.locator('#bill tr', { hasText: 'December 2026 (adjustment)' });
+  await expect(december).toHaveCount(2);
+  await expect(december.nth(0)).toContainText('-$1,060');
+  await expect(december.nth(1)).toContainText('$1,760');
+  await expect(december.nth(1)).not.toContainText('$1,850');
+  // The totals do not move: the two lines still net to $700.
+  await expect(tile(page, 'Total billed').locator('b')).toHaveText('$17,530');
+  await expect(tile(page, 'Expected premium').locator('b')).toHaveText('$17,400');
+
+  const detail = page.locator('#rows tr.detail');
+  const openRow = async (name: string) => { await page.getByRole('button', { name, exact: true }).click(); };
+  await openRow('K. Sato');
+  await expect(detail).toContainText('took back $1,060 and billed $1,760');
+  await expect(detail).toContainText('net to the $700 we expected');
+  await openRow('E. Brooks');
+  await expect(detail).toContainText('$2,480 more to request');
+  await openRow('G. Marsh');
+  await expect(detail).toContainText('$650 more to request');
+  await openRow('I. Castillo');
+  await expect(detail).toContainText('expect $2,120 more in charges');
+  await openRow('F. Lindgren');
+  await expect(detail).toContainText('September to December were billed too, at the 2026 rate: $2,360');
+  await expect(detail).toContainText('September and October ($1,180) fall outside');
+
+  await page.getByRole('button', { name: 'Summary for manager review' }).click();
+  await expect(page.locator('#sum-text')).toContainText('September and October ($1,180) fall outside');
+});
+
 test('a credit cannot be approved, posted or denied before it is requested', async ({ page }) => {
   await runCheck(page);
   const sel = statusOf(page, 'G. Marsh');

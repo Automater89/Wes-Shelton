@@ -9,8 +9,8 @@ These files are for checking the site. They are not part of the portfolio conten
 | Demo | File | Tests |
 |---|---|---|
 | Shared leave tracker | `leave-tracker.spec.ts` | 23 |
-| Carrier bill check | `carrier-bill-check.spec.ts` | 12, plus 1 known gap |
-| Reject desk | `reject-desk.spec.ts` | 11 |
+| Carrier bill check | `carrier-bill-check.spec.ts` | 17 |
+| Reject desk | `reject-desk.spec.ts` | 14 |
 | First paycheck check | `first-paycheck-check.spec.ts` | 11 |
 
 Each test name is a plain sentence that states one rule, for example "a case cannot close while a document is still needed". The rules fixed in the two review rounds on 2026-12-24 each have a test.

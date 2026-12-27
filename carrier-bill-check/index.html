@@ -212,6 +212,8 @@ a { color: var(--accent); }
     </table></div>
     <h3 style="font: 700 1rem/1.3 var(--body); margin: 14px 0 4px">2027 contract rates, per month</h3>
     <p class="small" id="rates"></p>
+    <h3 style="font: 700 1rem/1.3 var(--body); margin: 14px 0 4px">2026 rates, for any month before January 2027</h3>
+    <p class="small" id="rates-2026"></p>
     <p class="small muted" style="margin-top: 6px">Coverage ends on the last day of the month in which employment ends. The carrier gives credits back 60 days from the day it is told. Both are terms of this made-up contract; yours will differ.</p>
   </div>
 </section>
@@ -264,7 +266,17 @@ a { color: var(--accent); }
 // ---------- Sample data (all made up) ----------
 // Monthly contract rates for 2027, by coverage tier.
 const RATES = { "Employee only": 620, "Employee + spouse": 1300, "Employee + child(ren)": 1150, "Family": 1850 };
+// Last year's rates. A 2026 coverage month is billed, credited or adjusted at the 2026 rate, whenever the line arrives.
+const RATES_2026 = { "Employee only": 590, "Employee + spouse": 1240, "Employee + child(ren)": 1060, "Family": 1760 };
 const MONTH = "January 2027";
+const usd = n => (n < 0 ? "-$" : "$") + Math.abs(n).toLocaleString("en-US");
+const sum = list => list.reduce((t, n) => t + n, 0);
+// Dollars for earlier 2026 months, worked out from the 2026 rates so the notes always agree with the rate table.
+const R26 = RATES_2026;
+const BROOKS_EARLIER = 2 * R26["Employee + spouse"];                       // November and December
+const LINDGREN_HALF = 2 * R26["Employee only"];                            // two months at a time
+const MARSH_EARLIER = R26["Employee + spouse"] - R26["Employee only"];     // December, tier difference
+const CASTILLO_EARLIER = 2 * R26["Employee + child(ren)"];                 // November and December
 
 // Our enrollment list for January. tier null = not enrolled for January.
 const PEOPLE = [
@@ -297,8 +309,8 @@ const BILL = [
   { name: "G. Marsh",    tier: "Employee + spouse",     for: MONTH, amount: 1300 },
   { name: "J. Adeyemi",  tier: "Employee only",         for: MONTH, amount: 620 },
   { name: "K. Sato",     tier: "Family",                for: MONTH, amount: 1850 },
-  { name: "K. Sato",     tier: "Employee + child(ren)", for: "December 2026 (adjustment)", amount: -1150, adj: true },
-  { name: "K. Sato",     tier: "Family",                for: "December 2026 (adjustment)", amount: 1850, adj: true },
+  { name: "K. Sato",     tier: "Employee + child(ren)", for: "December 2026 (adjustment)", amount: -RATES_2026["Employee + child(ren)"], adj: true },
+  { name: "K. Sato",     tier: "Family",                for: "December 2026 (adjustment)", amount: RATES_2026["Family"], adj: true },
   { name: "L. Dubois",   tier: "Employee only",         for: MONTH, amount: 620 },
   { name: "L. Dubois",   tier: "Employee only",         for: MONTH, amount: 620 },
   { name: "M. Young",    tier: "Employee + spouse",     for: MONTH, amount: 1300 },
@@ -311,35 +323,35 @@ const BILL = [
 // kind: over = billed too much, under = billed too little, late = we told the carrier late, timing = will fix itself, ok = looks odd but is right.
 const NOTES = {
   "B. Okoye": { kind: "under", found: "Billed at last year's Family rate",
-    why: "The bill shows $1,760, the 2026 rate. The 2027 contract rate is $1,850.",
+    why: `The bill shows ${usd(RATES_2026["Family"])}, the 2026 rate. The 2027 contract rate is ${usd(RATES["Family"])}.`,
     next: "Tell the carrier the rate is out of date. Expect a $90 charge on a later bill.", who: "Benefits" },
   "E. Brooks": { kind: "over", found: "Left in October and is still billed",
     why: "We told the carrier on October 20, well before this bill was made. The carrier did not remove the member.",
     next: "Ask the carrier for a credit. This is the third bill with the same line, so ask for November and December too.",
-    who: "Benefits, then the carrier", earlier: 2600, earlierText: "November and December were also billed: $2,600 more to request.",
+    who: "Benefits, then the carrier", earlier: BROOKS_EARLIER, earlierText: `November and December were also billed, at the 2026 rate: ${usd(BROOKS_EARLIER)} more to request.`,
     checks: ["Payroll took no premiums after October: confirmed", "Claims paid after October 31: ask the carrier", "COBRA notice: sent October 22"] },
   "F. Lindgren": { kind: "late", found: "Left in August. We told the carrier late",
     why: "The termination was not sent until December 14, after this bill was made. That is our late report, not a carrier error and not ordinary timing. The January line should come back as a credit on the February bill, but four earlier months were billed too.",
     next: "Run the three checks, then ask for credits for the earlier months. The carrier gives credits back 60 days from December 14.",
-    who: "Benefits, then manager review", earlier: 2480,
-    earlierText: "September to December were billed too: $2,480. November and December ($1,240) fall inside the 60 days. September and October ($1,240) fall outside and may not come back.",
+    who: "Benefits, then manager review", earlier: 2 * LINDGREN_HALF,
+    earlierText: `September to December were billed too, at the 2026 rate: ${usd(2 * LINDGREN_HALF)}. November and December (${usd(LINDGREN_HALF)}) fall inside the 60 days. September and October (${usd(LINDGREN_HALF)}) fall outside and may not come back.`,
     checks: ["Payroll took no premiums after August: confirmed", "Claims paid after August 31: ask the carrier", "COBRA notice: not sent. Send it now"] },
   "G. Marsh": { kind: "over", found: "Billed for a spouse who was removed",
     why: "The spouse came off December 1 after a divorce. We sent the change November 20, before this bill was made. The bill still shows Employee + spouse.",
     next: "Ask the carrier to correct the tier and credit the difference. Confirm the former spouse got a COBRA notice.",
-    who: "Benefits, then the carrier", earlier: 680, earlierText: "December was billed the same way: $680 more to request." },
+    who: "Benefits, then the carrier", earlier: MARSH_EARLIER, earlierText: `December was billed the same way, at the 2026 rates: ${usd(MARSH_EARLIER)} more to request.` },
   "H. Petrov": { kind: "timing", found: "New hire is not on the bill",
     why: "Coverage starts January 1. The enrollment reached the carrier December 14, after this bill was made on changes through December 10.",
     next: "Nothing now. Look for H. Petrov on the February bill, with a charge for January.", who: "Nobody yet" },
   "I. Castillo": { kind: "under", found: "Enrolled since November and never billed",
     why: "We sent the enrollment October 20. The member is missing from the third bill in a row, so the carrier may not show any coverage.",
     next: "Call the carrier today and confirm the member is active. Expect charges for the missed months.",
-    who: "Benefits, urgent", earlier: 2300, earlierText: "November and December were not billed either: expect $2,300 more in charges." },
+    who: "Benefits, urgent", earlier: CASTILLO_EARLIER, earlierText: `November and December were not billed either: expect ${usd(CASTILLO_EARLIER)} more in charges, at the 2026 rate.` },
   "J. Adeyemi": { kind: "ok", found: "Leaving mid-month, billed for the full month",
     why: "Coverage runs to the last day of the month in which employment ends. A full January is right.",
     next: "Nothing. Send the termination so February is not billed.", who: "Nobody" },
   "K. Sato": { kind: "ok", found: "Two adjustment lines for December",
-    why: "We asked last month to change December from Employee + child(ren) to Family. The carrier took back $1,150 and billed $1,850. The two lines net to the $700 we expected.",
+    why: `We asked last month to change December from Employee + child(ren) to Family. December is a 2026 month, so both lines use the 2026 rates. The carrier took back ${usd(RATES_2026["Employee + child(ren)"])} and billed ${usd(RATES_2026["Family"])}. The two lines net to the ${usd(RATES_2026["Family"] - RATES_2026["Employee + child(ren)"])} we expected.`,
     next: "Nothing to request. This is last month's tier change arriving as two lines.", who: "Nobody" },
   "L. Dubois": { kind: "over", found: "Billed twice",
     why: "The same member, tier and month appear on two lines.",
@@ -360,9 +372,6 @@ let message = "";         // text in the bar at the bottom
 const status = {};        // credit request status per employee
 
 // ---------- The check ----------
-const usd = n => (n < 0 ? "-$" : "$") + Math.abs(n).toLocaleString("en-US");
-const sum = list => list.reduce((t, n) => t + n, 0);
-
 // Expected premium for one person for this month: the contract rate for their tier, or 0 if not enrolled.
 const expectedFor = p => p.tier ? RATES[p.tier] : 0;
 
@@ -389,6 +398,7 @@ function drawTables() {
     + `<tr><td colspan="3"><b>Total billed</b></td><td class="num money"><b>${usd(billedTotal())}</b></td></tr>`;
   $("enroll").innerHTML = PEOPLE.map(p => `<tr><td>${esc(p.name)}</td><td>${p.tier ? esc(p.tier) : "Not enrolled"}</td><td class="small">${esc(p.status)}</td><td class="num money">${p.tier ? usd(RATES[p.tier]) : "$0"}</td></tr>`).join("");
   $("rates").textContent = Object.entries(RATES).map(([t, r]) => `${t} ${usd(r)}`).join("  |  ");
+  $("rates-2026").textContent = Object.entries(RATES_2026).map(([t, r]) => `${t} ${usd(r)}`).join("  |  ");
 }
 
 function drawTiles() {
@@ -475,7 +485,7 @@ Timing, no action on this bill:
 ${timing.map(line).join("\n")}
 
 Needs a decision:
-- F. Lindgren: we reported the termination late. September and October ($1,240) fall outside the carrier's 60 days and may not be credited. The COBRA notice was not sent and should go out now.
+- F. Lindgren: we reported the termination late. September and October (${usd(LINDGREN_HALF)}) fall outside the carrier's 60 days and may not be credited. The COBRA notice was not sent and should go out now.
 
 Open questions for the carrier: claims paid after the end date for E. Brooks and F. Lindgren.`;
 }
@@ -520,9 +530,14 @@ document.addEventListener("click", e => {
 document.addEventListener("change", e => {
   const name = e.target.dataset.status;
   if (!name) return;
-  // A credit is requested, then approved, then posted. Moving back is allowed.
+  // A credit is requested, then approved, then posted. Moving back is allowed until it is posted.
+  // Posted is final: the credit or charge is on a later bill, so the line is closed and cannot be reopened by hand.
   // A carrier denies a request, so Denied follows Requested only, and a denied credit starts over.
   const was = status[name] || "Not started", from = STATUSES.indexOf(was), to = STATUSES.indexOf(e.target.value);
+  if (was === "Posted") {
+    if (e.target.value !== was) message = `No change. ${name} is "Posted". The credit or charge is already on a later bill, so this line is closed. Reload the page to start over.`;
+    draw(); return;
+  }
   let why = "";
   if (e.target.value === "Denied") { if (was !== "Requested") why = "A credit can be denied only while it is requested."; }
   else if (was === "Denied") { if (to > 1) why = "A denied credit has to be requested again first."; }
