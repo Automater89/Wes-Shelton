@@ -253,3 +253,10 @@ test('the guided scenarios run the check and open the right finding', async ({ p
   await expect(detail).toContainText('COBRA notice: not sent');
   await expect(detail).toContainText('fall outside and may not come back');
 });
+
+test('the money column is named Difference, because it shows billed minus expected', async ({ page }) => {
+  await open(page);
+  await runCheck(page);
+  await expect(page.locator('thead').first()).toContainText('Difference');
+  await expect(page.locator('thead').first()).not.toContainText('On this bill');
+});
