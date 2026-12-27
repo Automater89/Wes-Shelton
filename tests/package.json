@@ -1,0 +1,13 @@
+{
+  "name": "wes-shelton-demo-tests",
+  "private": true,
+  "description": "Browser tests for the four benefits operations demos. Not part of the published site content.",
+  "scripts": {
+    "test": "playwright test",
+    "test:headed": "playwright test --headed",
+    "report": "playwright show-report"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.1"
+  }
+}
