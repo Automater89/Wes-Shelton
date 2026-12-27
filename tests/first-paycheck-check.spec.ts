@@ -115,13 +115,13 @@ test('uses Health FSA instead of Health spending account and states the sample e
 
   // Elections and payroll tables name the account Health FSA.
   await expect(page.locator('#elect')).toContainText('Health FSA, $2,600.00 a year');
-  await expect(page.locator('#elect')).toContainText('Health FSA, $1,300.00 a year');
+  await expect(page.locator('#elect')).toContainText('Limited-purpose FSA, $1,300.00 a year');
   await expect(page.locator('#pay')).toContainText('Health FSA');
 
   // Cost schedule names Health FSA and states that the sample employer offers no HSA.
   await page.getByRole('heading', { name: '2027 cost schedule' }).click();
-  await expect(page.getByText(/Health FSA \(flexible spending account\)/)).toBeVisible();
-  await expect(page.getByText('This sample employer offers no HSA.')).toBeVisible();
+  await expect(page.getByText(/A limited-purpose FSA pays for dental and vision only/)).toBeVisible();
+  await expect(page.getByText(/This sample employer has no HSA payroll deduction\./)).toBeVisible();
 
   // Running the check and opening B. Nakamura's detail also uses Health FSA and never Health spending account.
   await page.getByRole('button', { name: 'Check the paycheck' }).click();
@@ -306,4 +306,21 @@ test('the 24-paycheck finding calls the account a Health FSA', async ({ page }) 
   await page.getByRole('button', { name: 'Check the paycheck' }).click();
   await expect(page.getByText('Health FSA taking too much each check')).toBeVisible();
   await expect(page.getByText('Spending account taking too much')).toHaveCount(0);
+});
+
+test('N. Park on the HDHP has a limited-purpose FSA, and its deduction matches', async ({ page }) => {
+  await page.goto('/first-paycheck-check/');
+  await expect(page.locator('#elect')).toContainText('Limited-purpose FSA, $1,300.00 a year');
+  await expect(page.locator('#elect')).not.toContainText('Health FSA, $1,300.00 a year');
+  await expect(page.locator('#pay')).toContainText('Limited-purpose FSA');
+  // $1,300 over 26 paychecks is $50.00, which payroll took, so N. Park is not on the exception list.
+  await page.getByRole('button', { name: 'Check the paycheck' }).first().click();
+  await expect(page.locator('#rows')).not.toContainText('N. Park');
+});
+
+test('the 24-paycheck finding says what a yearly payroll limit would do', async ({ page }) => {
+  await page.goto('/first-paycheck-check/');
+  await page.getByRole('button', { name: 'Check the paycheck' }).first().click();
+  await page.locator('button.name', { hasText: 'B. Nakamura' }).first().click();
+  await expect(page.locator('#rows tr.detail')).toContainText('it would stop at $2,600.00 after 24 paychecks');
 });

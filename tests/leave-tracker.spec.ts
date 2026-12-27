@@ -259,12 +259,21 @@ test.describe("Workers' comp: Form WC-100 follows the days off work", () => {
 
 test.describe('Premiums missed during leave', () => {
 
-  test('a repayment over 2 paychecks says "1 paycheck", not "1 paychecks"', async ({ page }) => {
+  test('equal repayment paychecks are stated once, and never as "1 paychecks"', async ({ page }) => {
     await openTracker(page);
     await openCase(page, 'K. Washington');
     await page.getByLabel('Repay over (paychecks)').selectOption('2');
-    await expect(detail(page)).toContainText('1 paycheck of $46.75 and a last one of $46.75');
+    await expect(detail(page)).toContainText('2 paychecks of $46.75');
     await expect(detail(page)).not.toContainText('1 paychecks');
+  });
+
+  test('four equal repayment paychecks read "4 paychecks of", with no separate last one', async ({ page }) => {
+    await openTracker(page);
+    await openCase(page, 'R. Haddad');
+    const premiums = detail(page).locator('.arr');
+    await expect(premiums).toContainText('4 paychecks of $217.75');
+    await expect(premiums).not.toContainText('a last one of');
+    await expect(premiums).not.toContainText('the last one is');
   });
 
   test('the balance is the missed deductions less what the employee already paid, and the payments add up to it', async ({ page }) => {
@@ -275,6 +284,8 @@ test.describe('Premiums missed during leave', () => {
     await expect(premiums).toContainText('Balance owed$93.50');
     // 3 x $23.37 + $23.39 = $93.50. The last payment takes the leftover cents.
     await expect(premiums).toContainText('3 paychecks of $23.37 and a last one of $23.39');
+    // The per-paycheck line says what the last paycheck is when it differs by a few cents.
+    await expect(premiums).toContainText('= $95.12 for 4 paychecks (the last one is $95.14)');
 
     await page.getByLabel('Repay over (paychecks)').selectOption('6');
     // 5 x $15.58 + $15.60 = $93.50.

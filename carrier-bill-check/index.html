@@ -170,7 +170,7 @@ a { color: var(--accent); }
   <p class="small muted" id="filter-note"></p>
   <div class="scroll">
     <table class="stack">
-      <thead><tr><th>Employee</th><th>What the check found</th><th>Coverage month</th><th class="num">On this bill</th><th>Result</th><th>Who acts</th><th>Status</th></tr></thead>
+      <thead><tr><th>Employee</th><th>What the check found</th><th>Coverage month</th><th class="num">Difference</th><th>Result</th><th>Who acts</th><th>Status</th></tr></thead>
       <tbody id="rows"></tbody>
     </table>
   </div>
@@ -451,7 +451,7 @@ function drawFindings() {
       <td data-l="Employee"><button type="button" class="name" data-open="${esc(f.name)}">${esc(f.name)}</button></td>
       <td data-l="Found">${esc(f.note.found)}</td>
       <td data-l="Coverage month">${MONTH}</td>
-      <td data-l="On this bill" class="num money">${f.diff === 0 ? "$0" : (f.diff > 0 ? "+" : "") + usd(f.diff)}</td>
+      <td data-l="Difference" class="num money">${f.diff === 0 ? "$0" : (f.diff > 0 ? "+" : "") + usd(f.diff)}</td>
       <td data-l="Result"><span class="pill ${tone}">${word}</span></td>
       <td data-l="Who acts">${esc(f.note.who)}</td>
       <td data-l="Status">${canAsk ? `<select data-status="${esc(f.name)}" aria-label="Status for ${esc(f.name)}">${STATUSES.map(s => `<option${s === st ? " selected" : ""}>${s}</option>`).join("")}</select>` : `<span class="muted">Nothing to request</span>`}</td>

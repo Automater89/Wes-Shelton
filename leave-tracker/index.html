@@ -130,7 +130,7 @@ a { color: var(--accent); }
 <header class="row" style="justify-content: space-between">
   <div>
     <h1>Shared leave tracker</h1>
-    <p class="muted">Every leave case in one list. Every case has one named Case Lead, one next step and one due date.</p>
+    <p class="muted">Every leave case in one list. Every case has a named Case Lead, a next step and a due date.</p>
   </div>
   <p class="small muted" id="asof"></p>
 </header>
@@ -540,7 +540,16 @@ function schedule(a) {
 }
 const approved = (a) => a.okBenefits && a.okPayroll;
 // What one paycheck looks like during repayment: the usual deduction plus the catch-up.
-const impact = (a) => `${usd(perCheck(a))} usual deduction + ${usd(schedule(a).each)} catch-up = ${usd(perCheck(a) + schedule(a).each)} for ${a.spread} paychecks`;
+// When rounding makes the last catch-up a few cents different, the line says what that last paycheck is.
+const impact = (a) => { const s = schedule(a);
+  return `${usd(perCheck(a))} usual deduction + ${usd(s.each)} catch-up = ${usd(perCheck(a) + s.each)} for ${a.spread} paychecks` +
+    (sameEach(a) ? "" : ` (the last one is ${usd(perCheck(a) + s.last)})`); };
+// True when every repayment paycheck is the same amount.
+const sameEach = (a) => usd(schedule(a).each) === usd(schedule(a).last);
+// The repayment plan in words. "last" is the phrase for the final paycheck, such as "a last one".
+const planWords = (a, last) => { const s = schedule(a);
+  return sameEach(a) ? `${a.spread} paychecks of ${usd(s.each)}`
+    : `${a.spread - 1} ${a.spread === 2 ? "paycheck" : "paychecks"} of ${usd(s.each)} and ${last} of ${usd(s.last)}`; };
 const taxWords = (a) => a.tax.startsWith("Pre") ? "pre-tax (Section 125)" : "post-tax";
 
 // ----- Plan year check -----
@@ -586,7 +595,7 @@ function arrearsBlock(c, i) {
         <tr><td>Already paid by employee</td><td></td><td class="money">-${usd(a.paid)}</td></tr>
         <tr><td><b>Balance owed</b></td><td></td><td class="money"><b>${usd(owed(a))}</b></td></tr>
       </tbody></table></div>
-    <p style="margin-top:8px"><b>Repayment:</b> ${a.spread - 1} ${a.spread === 2 ? "paycheck" : "paychecks"} of ${usd(s.each)} and a last one of ${usd(s.last)}, ${taxWords(a)}, starting ${a.start}. ${a.payFrequency} pay.</p>
+    <p style="margin-top:8px"><b>Repayment:</b> ${planWords(a, "a last one")}, ${taxWords(a)}, starting ${a.start}. ${a.payFrequency} pay.</p>
     <p style="margin-top:6px"><b>Each paycheck during repayment:</b> ${impact(a)}.</p>
     ${planYear}
     <p class="small muted" style="margin-top:6px">Employee share of premiums only. 401(k) and HSA contributions are not premiums and are not in this balance. A health FSA follows its own rule on return (see Rules, Premiums on leave). Michigan law requires the employee's written consent for most paycheck deductions (MCL 408.477), so get the signed statement back before the first deduction.</p>
@@ -630,7 +639,7 @@ function paperHtml() {
           <tr><td>Payments already received</td><td></td><td></td><td class="money">-${usd(a.paid)}</td></tr>
           <tr><td><b>Balance owed</b></td><td></td><td></td><td class="money"><b>${usd(owed(a))}</b></td></tr>
         </tbody></table>
-      <p style="margin-top:10px"><b>Repayment plan:</b> ${a.spread - 1} ${a.spread === 2 ? "paycheck" : "paychecks"} of ${usd(s.each)} and a final paycheck of ${usd(s.last)}, taken ${taxWords(a)}, starting ${a.start}. </p>
+      <p style="margin-top:10px"><b>Repayment plan:</b> ${planWords(a, "a final paycheck")}, taken ${taxWords(a)}, starting ${a.start}. </p>
       <p style="margin-top:10px"><b>Each paycheck during repayment:</b> ${impact(a)}. After that, your deduction goes back to ${usd(perCheck(a))}.</p>
       <p style="margin-top:10px">Questions, or need a different schedule? Contact the Benefits Department before your first paycheck.</p>
       <p style="margin-top:18px"><b>Your authorization.</b> I agree to the paycheck deductions shown in this repayment plan. No catch-up deduction will be taken until this form is signed and returned.</p>
@@ -644,7 +653,7 @@ Hi ${c.name},
 
 Welcome back. While you were on a leave of absence, your regular paychecks were paused. Your benefit coverage stayed active and your usual paycheck deductions could not be taken.
 
-Your share of the premiums for that time comes to ${usd(owed(a))}. We plan to collect it over ${a.spread} paychecks: ${a.spread - 1} of ${usd(s.each)} and a final one of ${usd(s.last)}, ${taxWords(a)}, starting with ${a.start}.
+Your share of the premiums for that time comes to ${usd(owed(a))}. We plan to collect it in ${planWords(a, "a final one")}, ${taxWords(a)}, starting with ${a.start}.
 
 During that time each paycheck will show ${impact(a)}. After that, your deduction goes back to ${usd(perCheck(a))}.
 
