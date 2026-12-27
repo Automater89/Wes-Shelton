@@ -205,13 +205,19 @@ test.describe('FMLA clock on a case that is also FMLA', () => {
     await expect(row.getByRole('button', { name: 'Mark notice sent' })).toHaveCount(0);
   });
 
-  test('receiving the certification does not by itself show the leave as designated', async ({ page }) => {
+  test('a certification that arrives first does not replace the eligibility notice', async ({ page }) => {
     await openTracker(page);
     const row = caseRow(page, 'T. Okafor');
     await openCase(page, 'T. Okafor');
     await markReceived(page, 'FMLA medical certification');
-    await expect(row).toContainText('FMLA clock: designation notice due');
+    await expect(message(page)).toContainText('The eligibility notice is still open.');
+    await expect(row).toContainText('FMLA clock: eligibility notice due');
+    await expect(row).toContainText('Overdue 1 day');
     await expect(row).not.toContainText('FMLA clock: designated');
+
+    // Once the eligibility notice is marked sent, the designation notice comes due.
+    await row.getByRole('button', { name: 'Mark notice sent' }).click();
+    await expect(row).toContainText('FMLA clock: designation notice due');
     await expect(row.getByRole('button', { name: 'Mark notice sent' })).toBeVisible();
   });
 });
@@ -252,6 +258,15 @@ test.describe("Workers' comp: Form WC-100 follows the days off work", () => {
 });
 
 test.describe('Premiums missed during leave', () => {
+
+  test('a repayment over 2 paychecks says "1 paycheck", not "1 paychecks"', async ({ page }) => {
+    await openTracker(page);
+    await openCase(page, 'K. Washington');
+    await page.getByLabel('Repay over (paychecks)').selectOption('2');
+    await expect(detail(page)).toContainText('1 paycheck of $46.75 and a last one of $46.75');
+    await expect(detail(page)).not.toContainText('1 paychecks');
+  });
+
   test('the balance is the missed deductions less what the employee already paid, and the payments add up to it', async ({ page }) => {
     await openTracker(page);
     await openCase(page, 'K. Washington');

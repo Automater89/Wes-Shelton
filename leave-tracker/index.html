@@ -586,7 +586,7 @@ function arrearsBlock(c, i) {
         <tr><td>Already paid by employee</td><td></td><td class="money">-${usd(a.paid)}</td></tr>
         <tr><td><b>Balance owed</b></td><td></td><td class="money"><b>${usd(owed(a))}</b></td></tr>
       </tbody></table></div>
-    <p style="margin-top:8px"><b>Repayment:</b> ${a.spread - 1} paychecks of ${usd(s.each)} and a last one of ${usd(s.last)}, ${taxWords(a)}, starting ${a.start}. ${a.payFrequency} pay.</p>
+    <p style="margin-top:8px"><b>Repayment:</b> ${a.spread - 1} ${a.spread === 2 ? "paycheck" : "paychecks"} of ${usd(s.each)} and a last one of ${usd(s.last)}, ${taxWords(a)}, starting ${a.start}. ${a.payFrequency} pay.</p>
     <p style="margin-top:6px"><b>Each paycheck during repayment:</b> ${impact(a)}.</p>
     ${planYear}
     <p class="small muted" style="margin-top:6px">Employee share of premiums only. 401(k) and HSA contributions are not premiums and are not in this balance. A health FSA follows its own rule on return (see Rules, Premiums on leave). Michigan law requires the employee's written consent for most paycheck deductions (MCL 408.477), so get the signed statement back before the first deduction.</p>
@@ -630,7 +630,7 @@ function paperHtml() {
           <tr><td>Payments already received</td><td></td><td></td><td class="money">-${usd(a.paid)}</td></tr>
           <tr><td><b>Balance owed</b></td><td></td><td></td><td class="money"><b>${usd(owed(a))}</b></td></tr>
         </tbody></table>
-      <p style="margin-top:10px"><b>Repayment plan:</b> ${a.spread - 1} paychecks of ${usd(s.each)} and a final paycheck of ${usd(s.last)}, taken ${taxWords(a)}, starting ${a.start}. </p>
+      <p style="margin-top:10px"><b>Repayment plan:</b> ${a.spread - 1} ${a.spread === 2 ? "paycheck" : "paychecks"} of ${usd(s.each)} and a final paycheck of ${usd(s.last)}, taken ${taxWords(a)}, starting ${a.start}. </p>
       <p style="margin-top:10px"><b>Each paycheck during repayment:</b> ${impact(a)}. After that, your deduction goes back to ${usd(perCheck(a))}.</p>
       <p style="margin-top:10px">Questions, or need a different schedule? Contact the Benefits Department before your first paycheck.</p>
       <p style="margin-top:18px"><b>Your authorization.</b> I agree to the paycheck deductions shown in this repayment plan. No catch-up deduction will be taken until this form is signed and returned.</p>
@@ -863,8 +863,9 @@ document.addEventListener("click", (e) => {
   if (b.dataset.doc) {                                       // a document arrived today
     const [i, n] = b.dataset.doc.split("-").map(Number);
     save(); cases[i].docs[n] = got(0);
-    if (cases[i].both && n === 3 && (cases[i].fmlaDue !== undefined || cases[i].fmlaStage === "waiting")) { cases[i].fmlaDue = 7; cases[i].fmlaStage = "designation"; }   // the certification starts the designation notice clock
-    message = `Marked "${docNames(cases[i])[n]}" received for ${cases[i].name}.` + (cases[i].fmlaStage === "designation" && n === 3 ? " The FMLA designation notice is now due." : "");
+    const noticeOpen = cases[i].both && n === 3 && cases[i].fmlaDue !== undefined && cases[i].fmlaStage !== "designation";   // the eligibility notice was never marked sent
+    if (cases[i].both && n === 3 && cases[i].fmlaStage === "waiting") { cases[i].fmlaDue = 7; cases[i].fmlaStage = "designation"; }   // the certification starts the designation notice clock
+    message = `Marked "${docNames(cases[i])[n]}" received for ${cases[i].name}.` + (noticeOpen ? " The eligibility notice is still open. Mark it sent first, then the designation notice comes due." : cases[i].fmlaStage === "designation" && n === 3 ? " The FMLA designation notice is now due." : "");
   }
   if (b.dataset.paper) {                                     // open the statement or the email preview
     const [kind, i] = b.dataset.paper.split("-");

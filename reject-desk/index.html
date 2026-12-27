@@ -367,7 +367,7 @@ function detail(c) {
     ? `<div class="answer"><b>\u2713 Right: ${esc(c.route)}.</b> ${esc(c.why)}<br><b>Next step:</b> ${esc(c.next)}</div>`
     : `<div class="answer no"><b>Not ${esc(pick)}.</b> ${esc(c.wrong[pick])} Try another.</div>`;
   const man = !c.manual || !solved(c) ? "" : `<div class="ready"><b>Cannot wait for the next file?</b> ${esc(c.manual)}
-      <div class="row" style="margin-top: 8px"><button type="button" data-manual="${esc(c.name)}" ${manual[c.name] ? "disabled" : ""}>${manual[c.name] ? "Manual update logged" : "Log a manual update with the carrier"}</button>
+      <div class="row" style="margin-top: 8px"><button type="button" data-manual="${esc(c.name)}" ${manual[c.name] || status[c.name] === "Confirmed by carrier" ? "disabled" : ""}>${manual[c.name] ? "Manual update logged" : status[c.name] === "Confirmed by carrier" ? "Confirmed by carrier, no manual update needed" : "Log a manual update with the carrier"}</button>
       ${manual[c.name] ? `<span class="small">It stays open until the January 4 load confirms it.</span>` : ""}</div></div>`;
   return `<tr class="detail"><td colspan="6"><div class="grid2">
     <div>
@@ -433,6 +433,7 @@ document.addEventListener("click", e => {
     message = solved(c) ? `${c.name}: sent to ${c.route === "No fix needed" ? "nobody. No fix needed" : "the " + c.route.toLowerCase()}.` : `${c.name}: not the ${b.dataset.route.toLowerCase()}. Read why, then try another.`;
     draw(); return;
   }
+  if (b.dataset.manual && status[b.dataset.manual] === "Confirmed by carrier") return;   // nothing to log once the carrier has confirmed
   if (b.dataset.manual) { manual[b.dataset.manual] = true; message = `${b.dataset.manual}: manual update logged. It stays open until a file confirms it.`; draw(); return; }
 });
 document.addEventListener("change", e => {

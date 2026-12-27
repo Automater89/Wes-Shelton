@@ -23,7 +23,7 @@ Workplace figures appear only where they're program measures I can stand behind,
 
 ## Technical notes
 
-- One static `index.html` with inline CSS and plain JavaScript. No build step and no tracking.
+- One static `index.html` with inline CSS and plain JavaScript. No build step. Each page loads Cloudflare Web Analytics, which counts page views without cookies.
 - Responsive from phone to desktop width.
 - Accessibility: semantic landmarks, visible keyboard focus, labeled controls, and reduced-motion support.
 
