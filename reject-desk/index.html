@@ -70,9 +70,10 @@ td.num, th.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
 .doc span:first-child { flex: 1 1 200px; }
 .link { border: 0; background: none; padding: 0; color: var(--accent); text-decoration: underline; }
 .note { display: block; margin-top: 4px; }
-/* The confirmation bar stays at the bottom of the screen, so it shows wherever you are on the page. */
-.say { position: fixed; left: 50%; bottom: 14px; transform: translateX(-50%); width: min(720px, calc(100vw - 24px)); z-index: 5;
-  border: 2px solid var(--accent); border-left-width: 8px; box-shadow: 0 6px 24px rgba(20, 30, 40, .25); }
+/* The confirmation message sits in the page, above the counts and the table, so it never covers the table. */
+.say { border: 2px solid var(--accent); border-left-width: 8px; }
+/* A status message about one line also shows right under that line. */
+.rownote td { border-left: 6px solid var(--accent); background: var(--page); }
 .flash { animation: flash 2.4s ease-out 1; }
 @keyframes flash { 0%, 55% { background: #fff3c4; } 100% { background: transparent; } }
 @media (prefers-reduced-motion: reduce) { .flash { animation: none; outline: 3px solid var(--warn); } }
@@ -131,6 +132,15 @@ a { color: var(--accent); }
 .route { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
 .answer { border-left: 5px solid var(--good); background: var(--card); border-radius: 0 8px 8px 0; padding: 8px 10px; margin-top: 8px; }
 .answer.no { border-left-color: var(--crit); }
+/* Ownership block: who did what on this demo. Two columns on wide screens, one on narrow. */
+.own-sum { margin-top: 4px; }
+.own-more { margin-top: 10px; }
+.own-more summary { color: var(--accent); font-weight: 700; }
+.own-grid { display: grid; gap: 12px 24px; margin: 12px 0 0; }
+.own-grid div { border-top: 1px solid var(--line); padding-top: 8px; }
+.own-grid dt { font-size: .85rem; font-weight: 700; color: var(--muted); }
+.own-grid dd { margin: 2px 0 0; }
+@media (min-width: 720px) { .own-grid { grid-template-columns: 1fr 1fr; } }
 </style>
 
 </head>
@@ -146,7 +156,7 @@ a { color: var(--accent); }
 </header>
 
 <section class="card banner">
-  <p><b>Demo with made-up data.</b> No real employer, employee, carrier or plan. The member IDs are invented. Your changes stay in your own browser and reset when the page reloads.</p>
+  <p><b>Demo with made-up data.</b> No real employer, employee, carrier or plan. The member IDs are invented. Your changes stay in your own browser and reset when the page reloads. <a href="#own-h">How this demo was specified, built and checked</a>.</p>
   <p style="margin-top: 6px"><b>What the file is.</b> Every two weeks our enrollment system sends the carrier a file of adds, changes and terminations. It is called an 834 file. The carrier loads what it can and reports back what it could not.</p>
 </section>
 
@@ -172,6 +182,8 @@ a { color: var(--accent); }
   </ol>
   <p class="small" style="margin-top: 10px">The next file loads <b>after</b> coverage starts on January 1. Anyone who must show as covered on January 1 cannot wait for it.</p>
 </section>
+
+<section class="card say" id="say" role="status" aria-live="polite" hidden></section>
 
 <section class="tiles" id="tiles" aria-label="Counts"></section>
 
@@ -243,11 +255,29 @@ a { color: var(--accent); }
   </details>
 </section>
 
-<footer class="small muted">
-  <p>About this demo: designed by Wes Shelton and built with an AI coding assistant. He worked eligibility file rejects and read these files as a benefits administrator. He did not build or map them. The carrier rules shown are made up, modeled on the public guides linked above.</p>
-</footer>
+<section class="own card" aria-labelledby="own-h">
+  <h2 id="own-h">From my work to this demo</h2>
+  <p class="own-sum">This demo comes from eligibility rejects I worked as a benefits administrator, using carrier error and audit reports. An AI coding assistant wrote the code at my direction. I chose the problem, set the scope and approved each change.</p>
+  <details class="own-more" open>
+    <summary>How it was specified, built and checked</summary>
+    <dl class="own-grid">
+      <div><dt>Based on my work</dt><dd>I worked eligibility rejects from carrier error and audit reports, and I opened and read raw 834 files. I did not build or map the files.</dd></div>
+      <div><dt>What I specified</dt><dd>The scope: the desk that works the carrier's report, with one decision for each line about where the fix belongs. In the T. Banerjee example the election is PPO Plus 2027, the file sent PPO27B and the carrier only knows PPO27. The election is right and the translation is wrong, so the fix goes to the file owner.</dd></div>
+      <div><dt>What AI helped build</dt><dd>An AI coding assistant wrote all of the code for this page. I did not write the code by hand.</dd></div>
+      <div><dt>How I tested it</dt><dd>I approved each change before it went live. I sent the demos to two other AI tools twice, each prompted to act as a skeptical benefits director, and approved which findings to fix. Automated browser tests, written by AI tools, run on every change.</dd></div>
+      <div><dt>What changed after testing</dt><dd>From the AI review rounds: "Confirmed by carrier" became a final status. A confirmed record cannot be reopened or get a manual update sent to the carrier again.</dd></div>
+      <div><dt>Boundary</dt><dd>Carrier companion guides vary, so these sample rules are not universal. This is a portfolio demo with made-up data. It is not a production system.</dd></div>
+    </dl>
+  </details>
+</section>
+<script>
+// On a phone the ownership details start closed. The summary sentence above them always shows.
+if (window.matchMedia("(max-width: 600px)").matches) document.querySelector(".own-more").removeAttribute("open");
+</script>
 
-<section class="card say" id="say" role="status" aria-live="polite" hidden></section>
+<footer class="small muted">
+  <p>About this demo: the carrier rules shown are made up, modeled on the public guides linked above.</p>
+</footer>
 
 </main>
 <script>
@@ -332,7 +362,8 @@ const CASES = [
 // ---------- State ----------
 let filter = "all";      // which results to show
 let open = null;         // name of the open case
-let message = "";        // text in the bar at the bottom
+let message = "";        // text in the message box above the counts
+let noteFor = null;      // name of the line the message is about, so it also shows under that line
 const picked = {};       // the route the visitor chose, per case
 const status = {};       // work status per case
 const manual = {};       // true once a manual carrier update is logged
@@ -405,7 +436,7 @@ function draw() {
       <td data-l="Coverage at risk">${esc(c.risk)}</td>
       <td data-l="Fix belongs with">${solved(c) ? `<b>${esc(c.route)}</b>` : `<span class="muted">Not decided</span>`}</td>
       <td data-l="Status"><select data-status="${esc(c.name)}" aria-label="Status for ${esc(c.name)}" ${solved(c) ? "" : "disabled"}>${STATUSES.map(s => `<option${s === st ? " selected" : ""}>${s}</option>`).join("")}</select></td>
-    </tr>` + (open === c.name ? detail(c) : "");
+    </tr>` + (message && noteFor === c.name ? `<tr class="rownote" aria-hidden="true"><td colspan="6">${esc(message)}</td></tr>` : "") + (open === c.name ? detail(c) : "");
   }).join("");
   const say = $("say");
   say.hidden = !message;
@@ -423,22 +454,24 @@ function showCase(name) {
 document.addEventListener("click", e => {
   const b = e.target.closest("button");
   if (!b) return;
+  noteFor = null;   // a message under a line clears on the next button press
   if (b.dataset.show) { showCase(b.dataset.show); return; }
   if (b.dataset.filter) { filter = b.dataset.filter; open = null; draw(); return; }
   if (b.dataset.open) { open = open === b.dataset.open ? null : b.dataset.open; draw(); return; }
   if (b.id === "say-close") { message = ""; draw(); return; }
   if (b.dataset.route) {
     const c = CASES.find(x => x.name === b.dataset.for);
-    picked[c.name] = b.dataset.route;
+    picked[c.name] = b.dataset.route; noteFor = c.name;
     message = solved(c) ? `${c.name}: sent to ${c.route === "No fix needed" ? "nobody. No fix needed" : "the " + c.route.toLowerCase()}.` : `${c.name}: not the ${b.dataset.route.toLowerCase()}. Read why, then try another.`;
     draw(); return;
   }
   if (b.dataset.manual && status[b.dataset.manual] === "Confirmed by carrier") return;   // nothing to log once the carrier has confirmed
-  if (b.dataset.manual) { manual[b.dataset.manual] = true; message = `${b.dataset.manual}: manual update logged. It stays open until a file confirms it.`; draw(); return; }
+  if (b.dataset.manual) { manual[b.dataset.manual] = true; noteFor = b.dataset.manual; message = `${b.dataset.manual}: manual update logged. It stays open until a file confirms it.`; draw(); return; }
 });
 document.addEventListener("change", e => {
   const name = e.target.dataset.status;
   if (!name) return;
+  noteFor = name;   // show the result of this change under the line as well as in the message box
   // A manual update cannot be closed by hand: only a later file confirms it.
   if (e.target.value === "Confirmed by carrier" && manual[name]) {
     message = `${name}: cannot confirm yet. The manual update stays open until the January 4 load shows the record.`;

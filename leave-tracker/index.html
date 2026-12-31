@@ -120,12 +120,20 @@ summary { cursor: pointer; }
 ol, ul { margin: 8px 0 0; padding-left: 22px; }
 li { margin: 4px 0; }
 a { color: var(--accent); }
+/* "From my work to this demo": one summary sentence that always shows, then the details in a grid. */
+.own-sum { margin-top: 4px; }
+.own-more { margin-top: 10px; }
+.own-more > summary { font-weight: 700; color: var(--accent); }
+.own-grid { display: grid; gap: 12px 24px; margin: 12px 0 0; padding-top: 12px; border-top: 1px solid var(--line); }
+.own-grid dt { font-size: .85rem; font-weight: 700; color: var(--muted); }
+.own-grid dd { margin: 2px 0 0; }
+@media (min-width: 720px) { .own-grid { grid-template-columns: 1fr 1fr; } }
 </style>
 </head>
 <body>
 <main>
 
-<p class="small"><a href="/">&larr; Wes Shelton, portfolio</a> &nbsp;|&nbsp; Portfolio example. Independent project, not a production system.</p>
+<p class="small"><a href="/">&larr; Wes Shelton, portfolio</a> &nbsp;|&nbsp; Portfolio example. Independent project, not a production system. <a href="#own-h">How it was built</a></p>
 
 <header class="row" style="justify-content: space-between">
   <div>
@@ -296,6 +304,26 @@ a { color: var(--accent); }
 </section>
 </div>
 
+<section class="own card" aria-labelledby="own-h">
+  <h2 id="own-h">From my work to this demo</h2>
+  <p class="own-sum">This demo shows a common problem: leave cases shared by a Benefits team and HR Business Partners, where it is unclear who owns a case. The design is one shared list that both teams can open. The FMLA, disability and premium steps reflect case work I have done. An AI coding assistant wrote the code at my direction, and I set the scope and approved each change before it went live.</p>
+  <details class="own-more" open>
+    <summary>How it was specified, built and checked</summary>
+    <dl class="own-grid">
+      <div><dt>Based on my work</dt><dd>I handled FMLA and disability cases and premium arrears in my benefits work. I have not administered workers' compensation, so those steps come from Michigan agency guidance and would be confirmed with the carrier before real use. The accommodation steps are a general outline.</dd></div>
+      <div><dt>What I specified</dt><dd>One named Case Lead per case, with a next step and a due date. The tracker records which documents are in and which are still needed without storing any document, puts the rules beside the case, and flags mail from an address linked to a case. For missed premiums it works out the employee's share and a repayment spread, and the statement and return-to-work email unlock only after two sign-offs and never mention the leave type or any medical detail.</dd></div>
+      <div><dt>What AI helped build</dt><dd>An AI coding assistant wrote the code for this page at my direction, including the list, the premium math and the statement and email pop-up. I did not write the code by hand.</dd></div>
+      <div><dt>How I tested it</dt><dd>I reviewed the demo on the live site. I sent the demos to two other AI tools twice, each prompted to act as a skeptical benefits director, and approved which findings to fix. Automated browser tests, written by AI tools, run on every change. One of them: "Step done" on A. Rivera is refused until the case has a Case Lead, and once one is picked the step finishes and the next step comes up.</dd></div>
+      <div><dt>What changed after testing</dt><dd>"Lead" became "Case Lead" and I asked for "What each field means", because the term was unclear. The statement and email preview were hard to find on the returning-employee scenario, so the case now says to tick both sign-offs to unlock them. I had workers' comp taken out of the headline because I have not administered it.</dd></div>
+      <div><dt>Boundary</dt><dd>This is not a production case-management system. It has no real permissions, no audit trail, no intermittent-leave hour math and no complete business-day logic. The full list is under "Why it is built this way".</dd></div>
+    </dl>
+  </details>
+  <script>
+    // On a phone, fold the details so the page stays short. The summary sentence above always shows.
+    if (window.matchMedia('(max-width: 600px)').matches) document.querySelector('.own-more').removeAttribute('open');
+  </script>
+</section>
+
 <section class="card small">
   <details>
     <summary><h2 style="display:inline">Why it is built this way</h2> <span class="small muted">(press to open)</span></summary>
@@ -325,7 +353,7 @@ a { color: var(--accent); }
     <a href="https://www.hrdive.com/news/10-best-practices-for-managing-leave/399161/">HR Dive, 10 practices for managing leave</a>,
     <a href="https://absencesoft.com/resources/how-five-data-reports-can-transform-your-leave-and-accommodations-programs/">AbsenceSoft on leave reports</a>.
   </p>
-  <p style="margin-top: 8px" class="muted">About this demo: designed by Wes Shelton and built with an AI coding assistant. The FMLA and disability steps reflect case work he has done. The premium steps reflect premium arrears work he has done. The workers' comp steps come from Michigan agency guidance and would be confirmed with the carrier before real use. The accommodation steps are a general outline.</p>
+  <p style="margin-top: 8px" class="muted">About this demo: who built it, what it is based on and where each set of steps comes from are in "From my work to this demo", above.</p>
 </details>
 </section>
 

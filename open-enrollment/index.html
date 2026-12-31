@@ -30,7 +30,16 @@ a { color: var(--accent); }
 .small { font-size: .9rem; }
 .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 20px; min-width: 0; }
 .card > :last-child { margin-bottom: 0; }
-.label { background: var(--note); border: 1px solid var(--line); border-radius: 8px; padding: 10px 14px; margin-top: 12px; }
+
+/* Ownership block: a short summary that always shows, and six labeled fields that fold away on a phone. */
+.own h2 { font-size: 1.2rem; margin-bottom: 8px; }
+.own-more { border-top: 1px solid var(--line); padding-top: 10px; }
+.own-more summary { cursor: pointer; font-weight: 700; color: var(--accent); }
+.own-grid { display: grid; grid-template-columns: 1fr; gap: 12px 24px; margin: 12px 0 0; }
+.own-grid dt { font-weight: 700; font-size: .85rem; color: var(--muted); }
+.own-grid dd { margin: 2px 0 0; font-size: .95rem; }
+@media (min-width: 720px) { .own-grid { grid-template-columns: 1fr 1fr; } }
+[id] { scroll-margin-top: 12px; }
 .pending { display: inline-block; font-weight: 700; font-size: .8rem; border: 1px solid var(--ink); border-radius: 4px; padding: 0 6px; }
 
 /* Timeline and test rows: date or ID on the left, the detail on the right. On a phone they stack. */
@@ -59,8 +68,29 @@ a { color: var(--accent); }
 <header>
   <h1>How I run an open enrollment</h1>
   <p style="margin-top:10px">In my most recent benefits role I ran annual open enrollment for the health and welfare plans from start to finish: the plan and timeline, the employee communications, the system setup and testing, and the audit afterward. This page shows how I do that work, using a sample employer with a plan year that starts January 1, 2027. You can read the timeline, open the test script in Excel, and read the announcement employees would get.</p>
-  <p class="label small">Sample built for this portfolio with made-up data. It reflects the kind of work I did in benefits roles. It is not a document from a former employer. Built with an AI assistant and reviewed by me.</p>
 </header>
+
+<!-- Ownership block: what this sample is based on, who built it, and what is made up. -->
+<section class="own card" aria-labelledby="own-h">
+  <h2 id="own-h">From my work to this sample</h2>
+  <p class="own-sum">This sample is based on the open enrollment work I describe above. I set what it had to contain, an AI assistant drafted it and built the page, and I reviewed it before it went on the site. The data is made up, and this is not a document from a former employer.</p>
+  <p class="own-links small">Go to the two failed tests, <a href="#t06">T06</a> and <a href="#t09">T09</a>, or to <a href="#s-own">what I owned, and what I did not</a>.</p>
+  <details class="own-more" id="own-more" open>
+    <summary>How it was specified, built and checked</summary>
+    <dl class="own-grid">
+      <div><dt>Based on my work</dt><dd>Annual open enrollment for the health and welfare plans, from start to finish: the plan and timeline, employee communications, system configuration and testing, carrier and vendor coordination, and audits afterward. I tested the enrollment setup from a written list of scenarios before the window opened.</dd></div>
+      <div><dt>What I specified</dt><dd>The six sections of this page. A timeline with an owner, a dependency and a slip consequence for each milestone, plus a go or no-go check. The scenarios the test script had to cover, with at least two failed tests that show a fix and a retest. Federal rules kept apart from the sample employer's plan rules, with source links.</dd></div>
+      <div><dt>What AI helped build</dt><dd>An AI assistant drafted the timeline wording, the test rows and expected results, the announcement, and the made-up employer and data. It also built this page and the Excel workbook.</dd></div>
+      <div><dt>How I tested it</dt><dd>I reviewed the draft, answered five fact questions about it, and approved it for the site.</dd></div>
+      <div><dt>What changed after testing</dt><dd>Test <a href="#t06">T06</a> now carries a note that it comes from a real pricing error I caught. The list of what I owned gained the on-site sessions by group and shift.</dd></div>
+      <div><dt>Boundary</dt><dd>The employer, employees, rates and test results are made up. The timeline, test script and announcement are new portfolio artifacts, not recovered documents. Plan design, pricing, renewals, carrier selection, running payroll, building or mapping carrier files, evidence of insurability decisions and the go or no-go decision were not mine.</dd></div>
+    </dl>
+  </details>
+  <script>
+  /* On a phone, start with the six fields folded so the timeline stays near the top. Nothing is stored. */
+  if (window.matchMedia('(max-width: 600px)').matches) document.getElementById('own-more').removeAttribute('open');
+  </script>
+</section>
 
 <!-- 2. Timeline -->
 <section class="card" aria-labelledby="s-time">
@@ -101,8 +131,8 @@ a { color: var(--accent); }
   <ol class="rows">
     <li><div class="when">T03</div><div><p><strong>No action taken, and the employee has a Health FSA this year</strong></p><p>Expected: the 2027 FSA is $0, there is no FSA deduction on January 8, and the employee is on the reminder report.</p><p><span class="pass">Pass</span></p></div></li>
     <li><div class="when">T05</div><div><p><strong>A dependent who turns 26 in March 2027</strong></p><p>Expected: the election carries over, the child's coverage ends March 31, 2027, and the tier changes to Employee only on April 1.</p><p><span class="pass">Pass</span></p></div></li>
-    <li><div class="when">T06</div><div><p><strong>An employee who turns 50 between enrolling and January 1</strong></p><p>Expected: voluntary life is priced at the age 50 to 54 rate, $10.60 per paycheck for $100,000.</p><p><span class="fail">Fail</span> The system showed $6.90. It used the age on the day of enrollment.</p><p>Fix: the vendor changed the rate rule to use age on January 1. <span class="pass">Retest: pass.</span></p><p class="muted">Why this test is on the list: in a real open enrollment I spotted this error on a voluntary benefit after the window had opened. I identified the employees affected, sent a correction notice with the right rates, and handled the changes that came back, before any enrollment data went to the vendor. A test before the window opens would have caught it sooner.</p></div></li>
-    <li><div class="when">T09</div><div><p><strong>A baby born during the window, after the 2027 election was submitted</strong></p><p>Expected: the child is added for the rest of 2026 and is also on the 2027 election.</p><p><span class="fail">Fail</span> 2026 changed. The 2027 election did not, so the child would have lost coverage on January 1.</p><p>Fix: the election was corrected, and a step was added to the audit to compare 2026 and 2027 dependents for every life event in the window. <span class="pass">Retest: pass.</span></p></div></li>
+    <li id="t06"><div class="when">T06</div><div><p><strong>An employee who turns 50 between enrolling and January 1</strong></p><p>Expected: voluntary life is priced at the age 50 to 54 rate, $10.60 per paycheck for $100,000.</p><p><span class="fail">Fail</span> The system showed $6.90. It used the age on the day of enrollment.</p><p>Fix: the vendor changed the rate rule to use age on January 1. <span class="pass">Retest: pass.</span></p><p class="muted">Why this test is on the list: in a real open enrollment I spotted this error on a voluntary benefit after the window had opened. I identified the employees affected, sent a correction notice with the right rates, and handled the changes that came back, before any enrollment data went to the vendor. A test before the window opens would have caught it sooner.</p></div></li>
+    <li id="t09"><div class="when">T09</div><div><p><strong>A baby born during the window, after the 2027 election was submitted</strong></p><p>Expected: the child is added for the rest of 2026 and is also on the 2027 election.</p><p><span class="fail">Fail</span> 2026 changed. The 2027 election did not, so the child would have lost coverage on January 1.</p><p>Fix: the election was corrected, and a step was added to the audit to compare 2026 and 2027 dependents for every life event in the window. <span class="pass">Retest: pass.</span></p></div></li>
     <li><div class="when">T11</div><div><p><strong>A life insurance election above the amount allowed without evidence of insurability</strong></p><p>Expected: $150,000 is approved, the other $100,000 stays pending, and the deduction is for $150,000 only. The test stops there. The carrier's decision is not part of it.</p><p><span class="pass">Pass</span></p></div></li>
     <li><div class="when">T12</div><div><p><strong>The deduction starts on the correct pay date</strong></p><p>Expected: the last 2026 paycheck shows the 2026 amount, and the January 8 paycheck shows the 2027 amount.</p><p><span class="pass">Pass</span></p></div></li>
   </ol>
@@ -174,7 +204,7 @@ a { color: var(--accent); }
     <li>Evidence of insurability decisions. The carrier makes them.</li>
     <li>The go or no-go decision. I brought the list and my manager decided.</li>
   </ul>
-  <p class="small muted">The timeline, the test script and the announcement on this page are new. I wrote them for this sample from the way I did the work. They are not recovered documents, and the employer, employees, rates and test results are made up. Rules that come from federal law are linked in the workbook. Confirm any rule with the plan document, the carrier or counsel before relying on it.</p>
+  <p class="small muted">Rules that come from federal law are linked in the workbook. Confirm any rule with the plan document, the carrier or counsel before relying on it.</p>
 </section>
 
 <footer class="small muted">

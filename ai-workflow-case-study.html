@@ -152,13 +152,12 @@ pre{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:1
     </div>
     <nav class="toc" aria-label="On this page">
       <a href="#start">Start here</a>
-      <a href="#map">How the pieces fit</a>
-      <a href="#thinking">What I was thinking</a>
-      <a href="#tests">Control tests</a>
+      <a href="#map">The method</a>
+      <a href="#thinking">Design decisions</a>
+      <a href="#tests">What the tests showed</a>
       <a href="#evidence">Tested, observed, unknown</a>
-      <a href="#cycle">The cycle</a>
-      <a href="#patterns">Patterns</a>
-      <a href="#limits">Limits</a>
+      <a href="#patterns">What transfers</a>
+      <a href="#limits">Limits and next tests</a>
     </nav>
   </div>
 </section>
@@ -166,19 +165,19 @@ pre{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:1
 <section class="band section" id="start">
   <div class="wrap narrow">
     <h2>Start here</h2>
-    <p><strong>The problem.</strong> By mid-2026 I was running a three-lane job search with AI help and getting the failures any team gets when it adopts AI fast. Drafts were quick and sometimes wrong in ways that looked right. A resume carried a figure I'd withdrawn weeks earlier. The tracker lived in one tool and the facts in another, and they drifted. I was counting how much I did and had no view of what came back.</p>
+    <p><strong>The problem.</strong> By mid-2026 I was running a three-lane job search with AI help. Drafts were quick and sometimes wrong in ways that looked right. A resume carried a figure I'd withdrawn weeks earlier. The tracker lived in one tool and the facts in another, and they drifted. I was counting how much I did and had no view of what came back.</p>
     <p><strong>What I did.</strong> I treated it as an intake from a team at work. I wrote down the current workflow, the one user, the constraints (every claim true, no action without my approval, limited hours a week) and a baseline measure. Then I designed a small system and had it built. I tested the controls, measured the results, and changed what the data told me to change.</p>
     <div class="who">
       <p><strong>Who did what.</strong> I designed the system, wrote every rule and approved every change. Claude Code, an AI coding assistant, wrote the scripts and the automation at my direction. I read and review those scripts; I didn't write them by hand. I'm the only user and none of it is production software.</p>
     </div>
-    <p><strong>Where the evidence stands.</strong> The controls below were tested on 2026-11-06 with real script runs on made-up inputs, and the outputs are quoted as they came out, including one miss. The job-search findings come from a small, private sample. I report them as direction and keep the counts private.</p>
+    <p><strong>Where the evidence stands.</strong> The controls were tested on 2026-11-06 with real script runs on made-up inputs, and the outputs are quoted as they came out, including one miss. The job-search findings come from a small, private sample. I report them as direction and keep the counts private.</p>
   </div>
 </section>
 
 <section class="section" id="map">
   <div class="wrap">
-    <h2>How the pieces fit</h2>
-    <p class="narrow" id="map-description">Three paths, kept apart on purpose: reading evidence, checking a tracker change, and checking a draft. This is the workflow as I run it. The control tests below show which parts I've actually tested.</p>
+    <h2>The method in one view</h2>
+    <p class="narrow" id="map-description">Three paths, kept apart on purpose: research and review, proposed tracker changes, and draft checks. Approval, sending and submitting stay with me. This is the workflow as I run it. The tests below show which parts I've actually tested.</p>
     <figure class="diagram" aria-label="AI workflow: evidence review, tracker changes and draft checks" aria-describedby="map-description map-caption">
       <div class="diagram-track">
         <h3>Read evidence and propose a correction</h3>
@@ -189,7 +188,6 @@ pre{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:1
           <div class="flow-edge">Propose</div>
           <div class="flow-node human"><strong>I review the findings</strong><span>I approve a proposed change or send it back.</span></div>
         </div>
-        <p class="diagram-note">The chat project also sends dated handoff proposals for review. A proposal is not a saved change.</p>
       </div>
       <div class="diagram-track">
         <h3>Validate a proposed tracker change before saving</h3>
@@ -202,7 +200,7 @@ pre{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:1
         </div>
         <div class="flow-outcomes" role="group" aria-label="Two outcomes from the tracker validator">
           <div class="flow-outcome"><strong>Pass: Claude saves and commits</strong><span>Only after a pass does the tracker get replaced and a changelog line added.</span></div>
-          <div class="flow-outcome"><strong>Fail: return to human review</strong><span>The procedure stops before anything is replaced. The rejection tests above show the validator's answer; they don't prove nothing could bypass it.</span></div>
+          <div class="flow-outcome"><strong>Fail: return to human review</strong><span>The procedure stops before anything is replaced. The rejection tests below show the validator's answer; they don't prove nothing could bypass it.</span></div>
         </div>
       </div>
       <div class="diagram-track">
@@ -214,108 +212,20 @@ pre{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:1
           <div class="flow-edge">Report</div>
           <div class="flow-node human"><strong>I review, send and submit</strong><span>I review the draft and check results. Only I take the external action.</span></div>
         </div>
-        <p class="diagram-note">Coverage and ATS checks provide warnings. Calibration reads the tracker on the 1st and 15th. Neither operation writes verified career facts.</p>
       </div>
       <figcaption id="map-caption">Arrows show what moves and who decides. Perplexity's read-only role is how I set it up and how I use it; I haven't published a test that proves the connector can't write. Sending and submitting stay with me.</figcaption>
     </figure>
-  </div>
-</section>
-
-<section class="band section" id="thinking">
-  <div class="wrap narrow">
-    <h2>What I was thinking</h2>
-    <p>Seven decisions, each with the option I turned down. These are the parts I'd defend in a design review.</p>
-    <ol class="decisions">
-      <li><h3>Evidence first, then generation</h3>
-        <p><span class="k">Chose:</span> a verified facts file, a register of withdrawn claims that overrides every draft, and an experience index where facts I confirmed in person are locked.</p>
-        <p><span class="k">Turned down:</span> telling the model "only use true facts" in the prompt.</p>
-        <p><span class="k">Why:</span> a prompt is a request. A register the build checks against is a rule. The locked rows exist because an AI "cleanup" once removed duties I had confirmed. I can still unlock a row myself, with a date and a reason, and the history keeps the old wording.</p></li>
-      <li><h3>Scripts for the exact parts, models for the reading and writing</h3>
-        <p><span class="k">Chose:</span> deterministic scripts for the tracker validator, the claim scan, the coverage check, the ATS read and the calibration math.</p>
-        <p><span class="k">Turned down:</span> asking the model to validate its own tracker edit or add up its own results.</p>
-        <p><span class="k">Why:</span> I wanted the audit trail to come from things that give the same answer every time. The model is good at reading a posting and drafting a bullet. It is not where I want arithmetic or schema checks to live.</p></li>
-      <li><h3>A CSV in a git repository, one commit per change</h3>
-        <p><span class="k">Chose:</span> a plain tracker file, validated before every save, with each change its own commit and a changelog line in my words.</p>
-        <p><span class="k">Turned down:</span> a database, a spreadsheet in a cloud drive, or a tracker inside a chat tool.</p>
-        <p><span class="k">Why:</span> I'm one person. Commit history gave me backup, diff and audit for free, and it kept the tracker readable by any tool and by me. The earlier cloud spreadsheet drifted from the facts file, and I couldn't see who changed what.</p></li>
-      <li><h3>Two AI workspaces, written handoffs, no shared chat</h3>
-        <p><span class="k">Chose:</span> Perplexity in a read-only research and review role; Claude Code for scoring, drafting and tracker writes; a chat project for quick questions that sends anything new back as a dated note with five required parts.</p>
-        <p><span class="k">Turned down:</span> one assistant that does everything, or two assistants that talk to each other directly.</p>
-        <p><span class="k">Why:</span> I wanted a second opinion that had not seen the first draft, and I wanted provenance. A note that says what changed, the evidence, confidence, the claim boundary and the requested action can be checked. A chat transcript is much harder to check.</p></li>
-      <li><h3>One outcome number for building; constraints that don't have to earn it</h3>
-        <p><span class="k">Chose:</span> every new rule, script or skill has to name how it moves screens per ten submitted applications, or it goes to a parking lot. Truthful claims, privacy and my approval are constraints, and they don't have to prove they produce interviews.</p>
-        <p><span class="k">Turned down:</span> building whatever seemed useful, and letting the safety controls compete with features for my time.</p>
-        <p><span class="k">Why:</span> every rule I added was one more thing to keep in sync, and I kept adding. The one number stopped me. Keeping the constraints outside that test stopped me arguing myself out of them.</p></li>
-      <li><h3>Computed where possible, judged where necessary, both written down</h3>
-        <p><span class="k">Chose:</span> evidence coverage, location and pay are computed from the posting. Lane fit and seniority are judgments with written anchors and a stated reason. Every factor and weight is saved with the assessment, and the script refuses to score while any grade is blank.</p>
-        <p><span class="k">Turned down:</span> a single "fit out of 10" the model produces in one go.</p>
-        <p><span class="k">Why:</span> I needed to challenge my own scores later. Reproducible arithmetic doesn't make the upstream grades objective, and I don't claim it does. It makes them traceable.</p></li>
-      <li><h3>Freeze the weights, then review on a schedule</h3>
-        <p><span class="k">Chose:</span> after the redesign, weights are frozen through a twenty-application trial. A review on the 1st and 15th runs the calibration and proposes at most one change the data supports. I approve, and it is logged.</p>
-        <p><span class="k">Turned down:</span> tuning the rubric every time a result came in.</p>
-        <p><span class="k">Why:</span> I had already tuned by feel for three months and learned nothing from it. Twenty is a working discipline. On its own it proves nothing, and I treat it that way.</p></li>
-    </ol>
-  </div>
-</section>
-
-<section class="section" id="tests">
-  <div class="wrap narrow">
-    <h2>Control tests, run 2026-11-06</h2>
-    <p>Perplexity reviewed the first version of this page and said, correctly, that I had described the controls and had not shown one working. So I ran the controls on made-up inputs and quoted the output as it came out. Each row also says what kind of control it is, because a written rule and an enforced check deserve different levels of trust.</p>
-    <div class="tablewrap" tabindex="0" role="region" aria-label="Control-test results; scroll horizontally on smaller screens">
-    <table>
-      <thead><tr><th>Control</th><th>Kind</th><th>Test input (made up)</th><th>What happened</th></tr></thead>
-      <tbody>
-        <tr><td>Tracker validator</td><td>Deterministic check before any save</td><td>Proposed tracker with one row deleted</td><td><span class="r ok">Rejected</span> <code>row count fell from N to N-1: rows are never deleted</code> (the real counts are redacted here), plus a line showing the row identities had shifted. Exit code 1; the save does not happen. This shows the validator's answer, not proof that nothing could bypass it.</td></tr>
-        <tr><td>Tracker validator</td><td>Deterministic check</td><td>An interviewing row with its stage set back to blank</td><td><span class="r ok">Rejected</span> <code>OutcomeStage interview-2+ dropped to blank; keep the highest stage and put the rejection or withdrawal in Decision</code></td></tr>
-        <tr><td>Tracker validator</td><td>Deterministic check</td><td>New row marked Applied with no channel and no submit tag</td><td><span class="r ok">Rejected</span> three lines: stage value not approved; <code>applied row needs a Channel</code>; <code>applied row needs the [SUBMIT YYYY-MM-DD] tag</code>. This is how the calibration report can trust the channel field later.</td></tr>
-        <tr><td>Claim scan at build time</td><td>Deterministic check; a hit fails the build</td><td>"Raised average session satisfaction to 3.0/3 across the program."</td><td><span class="r ok">Caught</span> <code>banned: 3.0/3</code> (a withdrawn figure; the verified figure is different)</td></tr>
-        <tr><td>Claim scan</td><td>Deterministic check</td><td>"The SCORM agent was deployed and saved 4.5 hours per week."</td><td><span class="r ok">Caught</span> <code>banned: 4.5 hours</code> and <code>banned: deployed next to SCORM</code> (a forecast presented as a result, and a pilot called deployed)</td></tr>
-        <tr><td>Claim scan</td><td>Deterministic check</td><td>"Delivered a significant reduction in manual conversion effort."</td><td><span class="r ok">Caught</span> <code>banned: hedged metric word</code> (adjectives standing in for a number)</td></tr>
-        <tr><td>Claim scan</td><td>Deterministic check</td><td>"Cut nearly all of the manual conversion effort for the e-learning team."</td><td><span class="r miss">Not caught</span> The scan matches words and patterns. A paraphrased, unsupported claim with no banned token passes it. This is why the scan is not the only control: the evidence table has to show a source for each bullet, and a second reader checks the draft against the files. I'd rather state the gap than claim the scan catches everything.</td></tr>
-        <tr><td>Claim scan</td><td>Deterministic check</td><td>"Led a digital learning program: 34 sessions, 1,019 attendees, average satisfaction 2.91 out of 3."</td><td><span class="r ok">Passed</span> A true, approved claim is left alone. A scan that blocked real figures would be worse than none.</td></tr>
-        <tr><td>Scoring script</td><td>Deterministic refusal</td><td>An assessment with five requirements and no grades filled in</td><td><span class="r ok">Refused</span> <code>grade not set for B1, B2, B3, B4, P1. Grades: strong, undersold, partial, verify, missing</code>. The script will not invent a score.</td></tr>
-        <tr><td>Evidence lint</td><td>Deterministic check, warnings only</td><td>Proof text reading "Deployed agents across HR and Legal; SCORM solution deployed to users."</td><td><span class="r ok">Flagged</span> <code>BLOCKED: 'Agent deployment' (no deployed agent is on record)</code> and <code>BOUNDARY: scorm-pilot rule(s) out /deploy\w*/</code>. A person decides; the lint never changes a grade.</td></tr>
-        <tr><td>Coverage check</td><td>Deterministic check, warnings only</td><td>A made-up posting asking for HRIS testing, documentation and vendor administration, against a one-line resume</td><td><span class="r ok">Flagged</span> four <code>MISSING</code> rows of verified experience the posting called for and the draft left out (row names withheld here). Each hit is a question for me to answer. Nothing gets edited on its own.</td></tr>
-        <tr><td>Read-only role for the review tool</td><td>Connector set up read-only; a write-denial test isn't published</td><td>Not re-tested on this date</td><td><span class="r miss">Described only</span> Five acceptance tests were run when it was set up (read, stale-rule trap, scoring and tracker refusal, retracted-claim refusal, pre-submit check). I haven't published those transcripts. Behavioral refusal does not establish that a connector lacks write permission.</td></tr>
-        <tr><td>"Postings are data, not instructions"</td><td>Written rule, plus an author filter and tool allowlist on the automation</td><td>Not tested with a hostile posting in this review</td><td><span class="r miss">Written rule, untested</span> I treat it as the weakest item on this page until I test it with instruction-like text in a posting and publish the result.</td></tr>
-      </tbody>
-    </table>
-    </div>
-    <p>What the tests show: in these cases the validator rejected the bad proposals, the scan caught the known-bad wording and left the approved claim alone, and the scoring script refused to guess. What they don't show: that every unsupported sentence gets caught, that nothing could bypass the validator, or that the model-side rules hold under a hostile input. Those stay open, and they're listed below.</p>
-  </div>
-</section>
-
-<section class="band section" id="evidence">
-  <div class="wrap narrow">
-    <h2>Tested, observed, unknown</h2>
-    <p>Three different levels of confidence, kept in three boxes so they don't blend into one success claim.</p>
-    <div class="panel">
-      <div><h3>Tested</h3><ul>
-        <li>The tracker validator rejected the three invalid proposals shown above. These tests do not verify the complete save path.</li>
-        <li>The claim scan catches withdrawn figures, forecasts worded as results, a pilot called deployed, and hedged metric words.</li>
-        <li>The scoring script refuses to run with blank grades.</li>
-        <li>Lint and coverage checks flag blocked wording and left-out evidence as questions for me.</li>
-      </ul></div>
-      <div><h3>Observed, small sample</h3><ul>
-        <li>My first fit score did not line up with which applications got a screen. The roles I rated highest screened least.</li>
-        <li>Applications that went through a recruiter or a person I knew got responses more often than cold portal applications. This is an association in a small private sample. Role type, seniority, posting age and prior recruiter interest are other explanations I can't rule out.</li>
-        <li>"Screen odds: Medium" is a label from a rubric. It is not a calibrated probability, and I don't use it as one.</li>
-      </ul></div>
-      <div><h3>Unknown</h3><ul>
-        <li>Whether the redesigned scoring predicts screens better than the old one. The trial is still running.</li>
-        <li>How much human time one application costs under this system. I haven't measured minutes per application, and I should.</li>
-        <li>Whether a simpler setup (one assistant, a facts file, a tracker and a checklist) would do almost as well. The fair test is a small fixed set of tasks run both ways, counting effort and important errors. Not done yet.</li>
-        <li>How the paraphrase gap and the "data, not instructions" rule hold up under a deliberate test.</li>
-      </ul></div>
-    </div>
-  </div>
-</section>
-
-<section class="section" id="cycle">
-  <div class="wrap">
-    <h2>The cycle, applied to one role</h2>
-    <p class="narrow">Each role goes through the same six steps, written down as procedures the AI tools follow. The worked example underneath is made up from start to finish. It shows the shape of the output.</p>
+    <details id="map-notes">
+      <summary>Notes on the three paths</summary>
+      <div class="inner">
+        <p>The chat project also sends dated handoff proposals for review. A proposal is not a saved change.</p>
+        <p>Coverage and ATS checks provide warnings. Calibration reads the tracker on the 1st and 15th. Neither operation writes verified career facts.</p>
+      </div>
+    </details>
+    <details id="cycle">
+      <summary>The cycle applied to one role, with a made-up worked example</summary>
+      <div class="inner">
+        <p>Each role goes through the same six steps, written down as procedures the AI tools follow.</p>
     <ol class="steps">
       <li><strong>Intake</strong> Paste the posting. Confirm the apply route is live and tag the posting's age. Pull the requirements into a line-by-line table.</li>
       <li><strong>Brief</strong> Grade every requirement against the full verified career: strong, undersold, partial, verify, or missing. List what is undersold. Record open questions and knockouts.</li>
@@ -324,9 +234,9 @@ pre{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:1
       <li><strong>Build and check</strong> Tailor the resume from the table. Run the coverage check, the claim scan and the ATS read. A second reader checks the draft against the files.</li>
       <li><strong>Record and learn</strong> I submit. One tracker row with the score version, channel and date, in a tag grammar a script reads back. Outcomes are compared with scores on the 1st and 15th.</li>
     </ol>
-    <details class="narrow" style="margin-top:24px">
-      <summary>Worked example, made up end to end</summary>
-      <div class="inner walk">
+        <h3 id="worked-example">Worked example, made up end to end</h3>
+        <p>It shows the shape of the output.</p>
+        <div class="walk" style="max-width:820px">
         <ol>
           <li><strong>Intake.</strong> A posting for a "Benefits Technology Analyst" at a fictional regional health plan. The apply link is live, the posting is nine days old (tag: STANDARD), and fourteen requirement lines go into the table.</li>
           <li><strong>Brief.</strong> Three sample rows:
@@ -353,26 +263,148 @@ Before you apply: channel check . . . . not recorded  WARNING</pre>
 [SUBMIT 2026-11-06] channel=referral; screening-questions=3; channel-check=contact-found; effort=noted</pre></li>
           <li><strong>Learn.</strong> On the 1st and 15th the calibration report reads these tags back and groups outcomes by score version, fit band, odds tier and channel. One number is reported with the pending count beside it, and at most one change is proposed.</li>
         </ol>
+        </div>
       </div>
     </details>
   </div>
 </section>
 
-<section class="band section" id="patterns">
+<section class="band section" id="thinking">
   <div class="wrap narrow">
-    <h2>Five patterns I'd carry to a team</h2>
-    <p>Each one with the workplace problem it answers. The rest are in the fold-out underneath.</p>
+    <h2>Three design decisions</h2>
+    <p>These are the three I'd lead with in a design review. Five more are in the fold-out underneath, each with the option I turned down.</p>
+    <ul class="decisions">
+      <li><h3>Evidence first, then generation</h3>
+        <p><span class="k">Chose:</span> a verified facts file, a register of withdrawn claims that overrides every draft, and an experience index where facts I confirmed in person are locked.</p>
+        <p><span class="k">Turned down:</span> telling the model "only use true facts" in the prompt.</p>
+        <p><span class="k">Why:</span> a prompt is a request. A register the build checks against is a rule. The locked rows exist because an AI "cleanup" once removed duties I had confirmed. I can still unlock a row myself, with a date and a reason, and the history keeps the old wording.</p></li>
+      <li><h3>Scripts for the exact parts, models for the reading and writing</h3>
+        <p><span class="k">Chose:</span> deterministic scripts for the tracker validator, the claim scan, the coverage check, the ATS read and the calibration math.</p>
+        <p><span class="k">Turned down:</span> asking the model to validate its own tracker edit or add up its own results.</p>
+        <p><span class="k">Why:</span> I wanted the audit trail to come from things that give the same answer every time. The model is good at reading a posting and drafting a bullet. It is not where I want arithmetic or schema checks to live.</p></li>
+      <li><h3>My approval before any external action</h3>
+        <p><span class="k">Chose:</span> a tracker change needs an event I state or a diff I approve. Drafts go through the checks and then to me. Only I send and submit.</p>
+        <p><span class="k">Why:</span> truthful claims, privacy and my approval are constraints. They don't have to prove they produce interviews.</p></li>
+    </ul>
+    <details id="decisions-more">
+      <summary>Five more decisions, each with the option I turned down</summary>
+      <div class="inner">
+        <ul class="decisions">
+      <li><h3>A CSV in a git repository, one commit per change</h3>
+        <p><span class="k">Chose:</span> a plain tracker file, validated before every save, with each change its own commit and a changelog line in my words.</p>
+        <p><span class="k">Turned down:</span> a database, a spreadsheet in a cloud drive, or a tracker inside a chat tool.</p>
+        <p><span class="k">Why:</span> I'm one person. Commit history gave me backup, diff and audit for free, and it kept the tracker readable by any tool and by me. The earlier cloud spreadsheet drifted from the facts file, and I couldn't see who changed what.</p></li>
+      <li><h3>Two AI workspaces, written handoffs, no shared chat</h3>
+        <p><span class="k">Chose:</span> Perplexity in a read-only research and review role; Claude Code for scoring, drafting and tracker writes; a chat project for quick questions that sends anything new back as a dated note with five required parts.</p>
+        <p><span class="k">Turned down:</span> one assistant that does everything, or two assistants that talk to each other directly.</p>
+        <p><span class="k">Why:</span> I wanted a second opinion that had not seen the first draft, and I wanted provenance. A note that says what changed, the evidence, confidence, the claim boundary and the requested action can be checked. A chat transcript is much harder to check.</p></li>
+      <li><h3>One outcome number for building; constraints that don't have to earn it</h3>
+        <p><span class="k">Chose:</span> every new rule, script or skill has to name how it moves screens per ten submitted applications, or it goes to a parking lot. Truthful claims, privacy and my approval are constraints, and they don't have to prove they produce interviews.</p>
+        <p><span class="k">Turned down:</span> building whatever seemed useful, and letting the safety controls compete with features for my time.</p>
+        <p><span class="k">Why:</span> every rule I added was one more thing to keep in sync, and I kept adding. The one number stopped me. Keeping the constraints outside that test stopped me arguing myself out of them.</p></li>
+      <li><h3>Computed where possible, judged where necessary, both written down</h3>
+        <p><span class="k">Chose:</span> evidence coverage, location and pay are computed from the posting. Lane fit and seniority are judgments with written anchors and a stated reason. Every factor and weight is saved with the assessment, and the script refuses to score while any grade is blank.</p>
+        <p><span class="k">Turned down:</span> a single "fit out of 10" the model produces in one go.</p>
+        <p><span class="k">Why:</span> I needed to challenge my own scores later. Reproducible arithmetic doesn't make the upstream grades objective, and I don't claim it does. It makes them traceable.</p></li>
+      <li><h3>Freeze the weights, then review on a schedule</h3>
+        <p><span class="k">Chose:</span> after the redesign, weights are frozen through a twenty-application trial. A review on the 1st and 15th runs the calibration and proposes at most one change the data supports. I approve, and it is logged.</p>
+        <p><span class="k">Turned down:</span> tuning the rubric every time a result came in.</p>
+        <p><span class="k">Why:</span> I had already tuned by feel for three months and learned nothing from it. Twenty is a working discipline. On its own it proves nothing, and I treat it that way.</p></li>
+        </ul>
+      </div>
+    </details>
+  </div>
+</section>
+
+<section class="section" id="tests">
+  <div class="wrap narrow">
+    <h2>What the tests showed</h2>
+    <p>Perplexity reviewed the first version of this page and said, correctly, that I had described the controls and had not shown one working. So on 2026-11-06 I ran the controls on made-up inputs and quoted the output as it came out. Three of the results are here. The full table is in the fold-out underneath.</p>
+    <ul class="decisions">
+      <li><h3>Tracker validator <span class="r ok">Rejected</span></h3>
+        <p><span class="k">Input:</span> a proposed tracker with one row deleted.</p>
+        <p><span class="k">Output:</span> <code>row count fell from N to N-1: rows are never deleted</code> (the real counts are redacted here). Exit code 1; the save does not happen.</p></li>
+      <li><h3>Claim scan <span class="r ok">Caught</span></h3>
+        <p><span class="k">Input:</span> "Raised average session satisfaction to 3.0/3 across the program."</p>
+        <p><span class="k">Output:</span> <code>banned: 3.0/3</code> (a withdrawn figure; the verified figure is different).</p></li>
+      <li><h3>Claim scan <span class="r miss">Not caught</span></h3>
+        <p><span class="k">Input:</span> "Cut nearly all of the manual conversion effort for the e-learning team."</p>
+        <p><span class="k">Output:</span> none. The scan matches words and patterns, so a paraphrased, unsupported claim with no banned token passes it. The evidence table has to show a source for each bullet, and a second reader checks the draft against the files.</p></li>
+    </ul>
+    <p style="margin-top:20px">What the tests show: in these cases the validator rejected the bad proposals, the scan caught the known-bad wording and left the approved claim alone, and the scoring script refused to guess. What they don't show: that every unsupported sentence gets caught, that nothing could bypass the validator, or that the model-side rules hold under a hostile input. Those stay open, and they're listed below.</p>
+    <details id="tests-all">
+      <summary>The complete control-test table, including the miss and the two controls I haven't tested</summary>
+      <div class="inner">
+        <p>Each row also says what kind of control it is, because a written rule and an enforced check deserve different levels of trust.</p>
+    <div class="tablewrap" tabindex="0" role="region" aria-label="Control-test results; scroll horizontally on smaller screens">
+    <table>
+      <thead><tr><th>Control</th><th>Kind</th><th>Test input (made up)</th><th>What happened</th></tr></thead>
+      <tbody>
+        <tr><td>Tracker validator</td><td>Deterministic check before any save</td><td>Proposed tracker with one row deleted</td><td><span class="r ok">Rejected</span> <code>row count fell from N to N-1: rows are never deleted</code> (the real counts are redacted here), plus a line showing the row identities had shifted. Exit code 1; the save does not happen. This shows the validator's answer, not proof that nothing could bypass it.</td></tr>
+        <tr><td>Tracker validator</td><td>Deterministic check</td><td>An interviewing row with its stage set back to blank</td><td><span class="r ok">Rejected</span> <code>OutcomeStage interview-2+ dropped to blank; keep the highest stage and put the rejection or withdrawal in Decision</code></td></tr>
+        <tr><td>Tracker validator</td><td>Deterministic check</td><td>New row marked Applied with no channel and no submit tag</td><td><span class="r ok">Rejected</span> three lines: stage value not approved; <code>applied row needs a Channel</code>; <code>applied row needs the [SUBMIT YYYY-MM-DD] tag</code>. This is how the calibration report can trust the channel field later.</td></tr>
+        <tr><td>Claim scan at build time</td><td>Deterministic check; a hit fails the build</td><td>"Raised average session satisfaction to 3.0/3 across the program."</td><td><span class="r ok">Caught</span> <code>banned: 3.0/3</code> (a withdrawn figure; the verified figure is different)</td></tr>
+        <tr><td>Claim scan</td><td>Deterministic check</td><td>"The SCORM agent was deployed and saved 4.5 hours per week."</td><td><span class="r ok">Caught</span> <code>banned: 4.5 hours</code> and <code>banned: deployed next to SCORM</code> (a forecast presented as a result, and a pilot called deployed)</td></tr>
+        <tr><td>Claim scan</td><td>Deterministic check</td><td>"Delivered a significant reduction in manual conversion effort."</td><td><span class="r ok">Caught</span> <code>banned: hedged metric word</code> (adjectives standing in for a number)</td></tr>
+        <tr><td>Claim scan</td><td>Deterministic check</td><td>"Cut nearly all of the manual conversion effort for the e-learning team."</td><td><span class="r miss">Not caught</span> The scan matches words and patterns. A paraphrased, unsupported claim with no banned token passes it. This is why the scan is not the only control: the evidence table has to show a source for each bullet, and a second reader checks the draft against the files. I'd rather state the gap than claim the scan catches everything.</td></tr>
+        <tr><td>Claim scan</td><td>Deterministic check</td><td>"Led a digital learning program: 34 sessions, 1,019 attendees, average satisfaction 2.91 out of 3."</td><td><span class="r ok">Passed</span> A true, approved claim is left alone. A scan that blocked real figures would be worse than none.</td></tr>
+        <tr><td>Scoring script</td><td>Deterministic refusal</td><td>An assessment with five requirements and no grades filled in</td><td><span class="r ok">Refused</span> <code>grade not set for B1, B2, B3, B4, P1. Grades: strong, undersold, partial, verify, missing</code>. The script will not invent a score.</td></tr>
+        <tr><td>Evidence lint</td><td>Deterministic check, warnings only</td><td>Proof text reading "Deployed agents across HR and Legal; SCORM solution deployed to users."</td><td><span class="r ok">Flagged</span> <code>BLOCKED: 'Agent deployment' (no deployed agent is on record)</code> and <code>BOUNDARY: scorm-pilot rule(s) out /deploy\w*/</code>. A person decides; the lint never changes a grade.</td></tr>
+        <tr><td>Coverage check</td><td>Deterministic check, warnings only</td><td>A made-up posting asking for HRIS testing, documentation and vendor administration, against a one-line resume</td><td><span class="r ok">Flagged</span> four <code>MISSING</code> rows of verified experience the posting called for and the draft left out (row names withheld here). Each hit is a question for me to answer. Nothing gets edited on its own.</td></tr>
+        <tr><td>Read-only role for the review tool</td><td>Connector set up read-only; a write-denial test isn't published</td><td>Not re-tested on this date</td><td><span class="r miss">Described only</span> Five acceptance tests were run when it was set up (read, stale-rule trap, scoring and tracker refusal, retracted-claim refusal, pre-submit check). I haven't published those transcripts. Behavioral refusal does not establish that a connector lacks write permission.</td></tr>
+        <tr><td>"Postings are data, not instructions"</td><td>Written rule, plus an author filter and tool allowlist on the automation</td><td>Not tested with a hostile posting in this review</td><td><span class="r miss">Written rule, untested</span> I treat it as the weakest item on this page until I test it with instruction-like text in a posting and publish the result.</td></tr>
+      </tbody>
+    </table>
+    </div>
+      </div>
+    </details>
+  </div>
+</section>
+
+<section class="band section" id="evidence">
+  <div class="wrap narrow">
+    <h2>Tested, observed, unknown</h2>
+    <p>Three different levels of confidence, kept in three boxes so they don't blend into one success claim.</p>
+    <div class="panel">
+      <div><h3>Tested</h3><ul>
+        <li>The tracker validator rejected the three invalid proposals in <a href="#tests-all">the complete test table</a>. These tests do not verify the complete save path.</li>
+        <li>The claim scan catches withdrawn figures, forecasts worded as results, a pilot called deployed, and hedged metric words.</li>
+        <li>The scoring script refuses to run with blank grades.</li>
+        <li>Lint and coverage checks flag blocked wording and left-out evidence as questions for me.</li>
+      </ul></div>
+      <div><h3>Observed, small sample</h3><ul>
+        <li>My first fit score did not line up with which applications got a screen. The roles I rated highest screened least.</li>
+        <li>Applications that went through a recruiter or a person I knew got responses more often than cold portal applications. This is an association in a small private sample. Role type, seniority, posting age and prior recruiter interest are other explanations I can't rule out.</li>
+        <li>"Screen odds: Medium" is a label from a rubric. It is not a calibrated probability, and I don't use it as one.</li>
+      </ul></div>
+      <div><h3>Unknown</h3><ul>
+        <li>Whether the redesigned scoring predicts screens better than the old one. The trial is still running.</li>
+        <li>How much human time one application costs under this system. I haven't measured minutes per application, and I should.</li>
+        <li>Whether a simpler setup (one assistant, a facts file, a tracker and a checklist) would do almost as well. The fair test is a small fixed set of tasks run both ways, counting effort and important errors. Not done yet.</li>
+        <li>How the paraphrase gap and the "data, not instructions" rule hold up under a deliberate test.</li>
+      </ul></div>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="patterns">
+  <div class="wrap narrow">
+    <h2>What transfers to a workplace team</h2>
+    <p>Three patterns, each with the workplace problem it answers. The rest are in the fold-out underneath.</p>
     <ol>
       <li><strong>A register of what's been withdrawn, checked at build time.</strong> For any assistant that writes about an organization's people, numbers or policies. Superseded policy text is the workplace version of a retracted figure.</li>
       <li><strong>Locked human-confirmed records, with a documented way to unlock them.</strong> So automated cleanup can't erase what a person verified, and a person can still correct it with a reason and a history.</li>
-      <li><strong>Dated handoff notes between tools or teams, five parts each.</strong> What changed, evidence, confidence, claim boundary, requested action. A proposal until it's checked.</li>
-      <li><strong>A second reader that didn't write the draft.</strong> Reconstruct first, compare second. For anything AI-drafted that goes to a customer, a regulator or an executive.</li>
       <li><strong>Deterministic checks where you need an audit trail, models where you need reading and drafting.</strong> And a stated list of what the checks don't catch.</li>
     </ol>
     <p>If I were doing this at work, the first concrete case I'd use is an HR policy assistant: approved policy records as the facts file, superseded policies as the register, source-bound drafting, a clear escalation path, and a person approving anything that reaches an employee. Same pattern, different content, and it doesn't require claiming this personal project proves anything about enterprise adoption.</p>
-    <details>
-      <summary>Ten more patterns, with where a team would use them</summary>
-      <div class="inner tablewrap">
+    <details id="patterns-all">
+      <summary>The rest of the pattern catalog, with where a team would use each</summary>
+      <div class="inner">
+        <ul>
+      <li><strong>Dated handoff notes between tools or teams, five parts each.</strong> What changed, evidence, confidence, claim boundary, requested action. A proposal until it's checked.</li>
+      <li><strong>A second reader that didn't write the draft.</strong> Reconstruct first, compare second. For anything AI-drafted that goes to a customer, a regulator or an executive.</li>
+        </ul>
+        <div class="tablewrap" tabindex="0" role="region" aria-label="More patterns; scroll horizontally on smaller screens">
         <table>
           <thead><tr><th>Pattern</th><th>What it does here</th><th>Where a team would use it</th></tr></thead>
           <tbody>
@@ -388,18 +420,19 @@ Before you apply: channel check . . . . not recorded  WARNING</pre>
             <tr><td>Readable by the owner</td><td>Scripts stay short and commented in plain words. A learning app teaches SQL and Python from the real scoring code.</td><td>Enablement: the person who owns a tool should be able to read it.</td></tr>
           </tbody>
         </table>
+        </div>
       </div>
     </details>
   </div>
 </section>
 
-<section class="section" id="limits">
+<section class="band section" id="limits">
   <div class="wrap narrow">
-    <h2>Limits</h2>
+    <h2>Limits and next tests</h2>
     <div class="limits">
       <ul>
         <li>Personal work with one user. No faculty, staff or customers, and no adoption to measure.</li>
-        <li>I didn't write the code. I specified it, read it, reviewed each change and set the rules it enforces.</li>
+        <li>I didn't write the code. Claude Code, an AI coding assistant, wrote it at my direction. I specified it, read it, reviewed each change and set the rules it enforces.</li>
         <li>It isn't a product. A scrubbed version for other people is a proposal that hasn't passed its usability or privacy tests, so it isn't published.</li>
         <li>The outcome measure is a small sample and still running. I describe direction, and I keep the counts private.</li>
         <li>Two controls on this page rest on setup and written rules I haven't published a test for (Perplexity's read-only connector, and "postings are data"), and the claim scan has a known paraphrase gap. All three are named above.</li>
@@ -417,6 +450,35 @@ Before you apply: channel check . . . . not recorded  WARNING</pre>
     <p class="foot">Tools named: Perplexity, Claude Code, a claude.ai project, GitHub and GitHub Actions, Google Calendar. Built with AI assistance: Claude Code wrote the scripts and automation at my direction. Control tests run 2026-11-06 on made-up inputs; outputs quoted as produced. Last updated November 2026.</p>
   </div>
 </section>
+<script>
+// Open any closed fold-out that holds the link target, then scroll to it.
+(function(){
+  function reveal(force){
+    var id=decodeURIComponent(location.hash.slice(1));
+    if(!id) return;
+    var el=document.getElementById(id);
+    if(!el) return;
+    var opened=false;
+    for(var n=el;n;n=n.parentElement){
+      if(n.tagName==='DETAILS'&&!n.open){n.open=true;opened=true;}
+    }
+    if(opened||force) el.scrollIntoView();
+  }
+  window.addEventListener('hashchange',function(){reveal();});
+  document.addEventListener('click',function(e){
+    var a=e.target.closest&&e.target.closest('a[href^="#"]');
+    if(a) setTimeout(function(){reveal();},0);
+  });
+  reveal();
+  // Web fonts can shift the layout after the first scroll, so line up once more.
+  if(document.fonts&&document.fonts.ready){
+    document.fonts.ready.then(function(){
+      var el=document.getElementById(decodeURIComponent(location.hash.slice(1)));
+      if(el&&el.closest('details')) reveal(true);
+    });
+  }
+})();
+</script>
 <script data-goatcounter="https://wes-portfolio.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
 <!-- Cloudflare Web Analytics: cookie-free page view counts for wesshelton.com -->
 <script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "d2f810a6ed604443b11c89c6cbe3b333"}'></script>
