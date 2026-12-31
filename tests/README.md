@@ -1,6 +1,6 @@
 # Demo tests
 
-Browser tests for the four benefits operations demos on this site. They open each demo page in a real browser, press the same buttons a visitor would, and check that the page follows its own rules.
+Browser tests for the four benefits operations demos and the main site pages. They open each page in a real browser, press the same buttons a visitor would, and check that the page follows its own rules.
 
 These files are for checking the site. They are not part of the portfolio content.
 
@@ -12,6 +12,7 @@ These files are for checking the site. They are not part of the portfolio conten
 | Carrier bill check | `carrier-bill-check.spec.ts` | 17 |
 | Reject desk | `reject-desk.spec.ts` | 14 |
 | First paycheck check | `first-paycheck-check.spec.ts` | 11 |
+| Home page, case study, open enrollment sample and the ownership block on each demo | `site-pages.spec.ts` | 11 |
 
 Each test name is a plain sentence that states one rule, for example "a case cannot close while a document is still needed". The rules fixed in the two review rounds on 2026-12-24 each have a test.
 
@@ -33,10 +34,6 @@ To run one demo: `npx playwright test leave-tracker.spec.ts`.
 ## On GitHub
 
 `.github/workflows/demo-tests.yml` runs every test on each pull request and on each push to `main`. A red check on a pull request means a demo rule broke. Open the run and read the failed test name to see which rule.
-
-## Known gap
-
-One test in `carrier-bill-check.spec.ts` is marked `test.fixme`, so it is skipped: "a denied credit cannot be marked posted without being approved". Today the page lets a credit go from Denied straight to Posted. When the page is fixed, change `test.fixme` to `test` and the rule is locked in.
 
 ## How the tests are built
 
